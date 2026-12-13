@@ -61,15 +61,22 @@ jobs:
           ./scripts/config --disable TRIM_UNUSED_KSYMS
           ./scripts/config --set-str UNUSED_KSYMS_WHITELIST ""
           ./scripts/config --disable DEBUG_INFO_BTF
+          ./scripts/config --disable LTO_CLANG_FULL
+          ./scripts/config --disable LTO_CLANG_THIN
+          ./scripts/config --disable LTO_CLANG
+          ./scripts/config --disable LTO
+          ./scripts/config --disable CFI_CLANG
+          ./scripts/config --enable LTO_NONE
           make ARCH=arm64 LLVM=1 olddefconfig
 
-      - name: Add swap (ThinLTO link needs more than the runner's RAM)
+      - name: Add swap (safety net for the link stage)
         run: |
-          sudo rm -f /mnt/swapfile
-          sudo fallocate -l 10G /mnt/swapfile
-          sudo chmod 600 /mnt/swapfile
-          sudo mkswap /mnt/swapfile
-          sudo swapon /mnt/swapfile
+          sudo swapoff /swapfile 2>/dev/null || true
+          sudo rm -f /swapfile
+          sudo dd if=/dev/zero of=/swapfile bs=1M count=8192 status=none
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
           free -h
 
       - name: Build Image, modules and Module.symvers
