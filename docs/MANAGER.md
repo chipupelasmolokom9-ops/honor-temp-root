@@ -60,11 +60,43 @@ workflow (шаг «Build KernelSU LKM», сейчас `continue-on-error`). За
 Режим **WysseTemp** в менеджере: статус «Temporary root», баннер «reboot
 removes root», Re-arm вместо патча boot, запрет автоустановки.
 
+## Рабочий путь: движок zjns (рекомендуется)
+
+Проверенный на устройстве путь — вендоренный движок
+[`engine/`](../engine/NOTES.md) (MIT, zjns/CVE-2026-98260) с нашим профилем:
+
+```powershell
+# 1. собрать движок под HEY3-W09
+#    clang --target=aarch64-linux-android35 -O2 -std=gnu11 -static -fno-pic \
+#      -I engine engine/timer.c -o out/timer -pthread
+
+# 2. установить менеджер KernelSU (нужен libksud.so)
+adb install -r -g KernelSU_v3.3.2.apk
+
+# 3. один прогон на загрузку
+.\wyssetemp.ps1            # сам ребутнёт, зальёт и дождётся вердикта
+```
+
+Успех:
+
+```
+[+] fake cred A=... selinux_state=...
+[ksu] ksud=.../lib/arm64/libksud.so version=ksud 3.x (uapi: 6)
+KSU_LOADED
+```
+
+```sh
+adb shell su -c id     # uid=0 ... context=u:r:ksu:s0
+```
+
 ## Текущий статус
 
-- [x] `selinux_state.enforcing = 0` (zero-write, проверено: `seltest` → `SEL_WRITE_OK`)
-- [x] `cred`/`task_struct` leak + запись указателя (fake cred, full caps, `sid=kernel`)
-- [x] 48 читателей `exec_update_lock` → `-EINTR` наступает стабильно
+- [x] `cred`/`task_struct` leak (профиль HEY3-W09: `timer_site`, `cred_low21`,
+      `off_task_cred=0x798`, `copy_process_low21=0x1322c8`, `task_alloc=0x1200`)
+- [x] real cred zero-write → `uid=0`, `u:r:shell:s0` (`./timer`, проверено)
+- [x] 48 читателей `exec_update_lock` → `-EINTR` стабильно; `mprotect`-локеры
+      на 5.15 мешают (exec висит в `mmap_read_lock`) — отключены
 - [x] детект уязвимой попытки по `comm` зомби (`yexec` = exec сорвался)
-- [ ] `hello.ko` грузится (workflow + `finit_module`)
-- [ ] KernelSU/SukiSU LKM
+- [x] fake cred (full caps, `sid=kernel`) — запись указателя в `task->cred`
+- [ ] `KSU_LOADED` (ksud late-load) — в работе
+- [ ] `hello.ko` через собранный CI (fallback, workflow упирается в OOM на ThinLTO)
