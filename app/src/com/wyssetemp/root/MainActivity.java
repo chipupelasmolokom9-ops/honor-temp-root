@@ -1,147 +1,487 @@
 package com.wyssetemp.root;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Shader;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.method.ScrollingMovementMethod;
+import android.text.TextUtils;
+import android.util.Base64;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
-import android.util.Base64;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.util.Arrays;
 
 import rikka.shizuku.Shizuku;
 
-/** Minimal WysseTemp client: runs the engine through Shizuku (shell uid). */
+/** WysseTemp: temporary KernelSU launcher over Shizuku. */
 public class MainActivity extends Activity {
 
     private static final int REQ = 0x5754;
     private static final String DIR = "/data/local/tmp/wyssetemp";
 
-    private TextView status;
-    private TextView logView;
-    private Spinner spinner;
-    private Button runBtn;
-    private final Handler ui = new Handler(Looper.getMainLooper());
-    private volatile boolean busy = false;
-
     private static final String[] NAMES = {
-            "Авто (что найдётся)", "KernelSU", "ReSukiSU", "SukiSU-Ultra", "KernelSU-Next"
+            "Авто (рекомендуется)", "KernelSU", "ReSukiSU", "SukiSU-Ultra", "KernelSU-Next"
     };
     private static final String[] PKGS = {
             "", "me.weishu.kernelsu", "com.resukisu.resukisu",
             "com.sukisu.ultra", "com.rifsxd.ksunext"
     };
 
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private volatile boolean busy = false;
+
+    private boolean dark;
+    private int cBg, cCard, cAccent, cAccentSoft, cText, cMuted, cLine, cDanger, cOk;
+    private Typeface fBody, fBodyMedium, fTitle;
+
+    private TextView statusTitle, statusSub, logView;
+    private Spinner spinner;
+    private Button runBtn, pushBtn;
+    private ValueAnimator pulse;
+    private View statusCard, dot;
+
     private final Shizuku.OnRequestPermissionResultListener permListener =
-            (requestCode, grantResult) -> {
-                if (requestCode != REQ) return;
-                if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                    setStatus("Shizuku: доступ выдан");
+            (code, result) -> {
+                if (code != REQ) return;
+                if (result == PackageManager.PERMISSION_GRANTED) {
+                    setStatus("Shizuku готов", "Можно запускать", false);
                     runBtn.setEnabled(true);
+                    if (pushBtn != null) pushBtn.setEnabled(true);
                 } else {
-                    setStatus("Shizuku: в доступе отказано");
+                    setStatus("Нет доступа Shizuku", "Разреши доступ в Shizuku", true);
                     runBtn.setEnabled(false);
+                    if (pushBtn != null) pushBtn.setEnabled(false);
                 }
             };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        dark = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        pickColors();
+        loadFonts();
+
+        if (getActionBar() != null) getActionBar().hide();
+        Window w = getWindow();
+        w.setStatusBarColor(cBg);
+        w.setNavigationBarColor(cBg);
+        w.getDecorView().setSystemUiVisibility(
+                dark ? 0 : (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
+
         setContentView(buildUi());
         Shizuku.addRequestPermissionResultListener(permListener);
         refreshShizuku();
     }
 
+    private void pickColors() {
+        if (dark) {
+            cBg = 0xFF06120C;
+            cCard = 0xFF0E2417;
+            cAccent = 0xFF4ADE80;
+            cAccentSoft = 0x244ADE80;
+            cText = 0xFFE9F7EE;
+            cMuted = 0xFF8DB3A0;
+            cLine = 0x1FFFFFFF;
+            cDanger = 0xFFFF8080;
+            cOk = 0xFF4ADE80;
+        } else {
+            cBg = 0xFFF2FBF5;
+            cCard = 0xFFFFFFFF;
+            cAccent = 0xFF127A47;
+            cAccentSoft = 0x1F127A47;
+            cText = 0xFF0B1F14;
+            cMuted = 0xFF5E7A6B;
+            cLine = 0x12000000;
+            cDanger = 0xFFB3261E;
+            cOk = 0xFF12864E;
+        }
+    }
+
+    private void loadFonts() {
+        try {
+            fBody = tf("fonts/GolosText.ttf", 400);
+            fBodyMedium = tf("fonts/GolosText.ttf", 500);
+            fTitle = tf("fonts/Manrope.ttf", 700);
+        } catch (Throwable t) {
+            fBody = Typeface.DEFAULT;
+            fBodyMedium = Typeface.DEFAULT_BOLD;
+            fTitle = Typeface.DEFAULT_BOLD;
+        }
+    }
+
+    private Typeface tf(String asset, int weight) {
+        return new Typeface.Builder(getAssets(), asset)
+                .setFontVariationSettings("'wght' " + weight)
+                .setWeight(weight)
+                .build();
+    }
+
     private View buildUi() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{cBg, blend(cBg, cAccent, dark ? 0.05f : 0.06f)});
+        scroll.setBackground(bg);
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(32, 32, 32, 32);
+        root.setPadding(dp(20), dp(34), dp(20), dp(26));
+        scroll.addView(root);
 
-        TextView title = new TextView(this);
-        title.setText("WysseTemp — временный KernelSU");
-        title.setTextSize(20);
-        root.addView(title);
+        root.addView(buildHeader(), margins(0, 0, 0, 16));
+        statusCard = buildStatusCard();
+        statusCard.setOnClickListener(v -> refreshShizuku());
+        root.addView(statusCard, margins(0, 0, 0, 14));
+        root.addView(buildInfoCard(), margins(0, 0, 0, 14));
+        root.addView(buildManagerCard(), margins(0, 0, 0, 14));
 
-        status = new TextView(this);
-        status.setTextSize(14);
-        status.setPadding(0, 12, 0, 12);
-        root.addView(status);
+        runBtn = new Button(this);
+        runBtn.setText("Получить рут");
+        runBtn.setTextSize(16);
+        runBtn.setTypeface(fBodyMedium);
+        runBtn.setTextColor(dark ? 0xFF052412 : 0xFFFFFFFF);
+        runBtn.setAllCaps(false);
+        runBtn.setStateListAnimator(null);
+        runBtn.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(dark ? 0x33FFFFFF : 0x33FFFFFF),
+                round(cAccent, 22), null));
+        runBtn.setEnabled(false);
+        runBtn.setOnClickListener(v -> onRunClicked());
+        root.addView(runBtn, margins(0, 0, 0, 10, dp(56)));
 
-        TextView label = new TextView(this);
-        label.setText("Менеджер:");
-        root.addView(label);
+
+
+        root.addView(buildLogCard(), margins(0, 0, 0, 0));
+
+        TextView footer = text("WysseTemp 1.0 · открытый код на GitHub", 11, cMuted, fBody);
+        footer.setPadding(0, dp(14), 0, 0);
+        footer.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://github.com/chipupelasmolokom9-ops/wyssetemp")));
+            } catch (Throwable ignored) {
+            }
+        });
+        root.addView(footer);
+        return scroll;
+    }
+
+    private View buildHeader() {
+        LinearLayout h = new LinearLayout(this);
+        h.setOrientation(LinearLayout.HORIZONTAL);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+
+        Bitmap logo = null;
+        try (InputStream is = getAssets().open("logo.jpg")) {
+            logo = BitmapFactory.decodeStream(is);
+        } catch (Throwable ignored) {
+        }
+        if (logo != null) {
+            RoundedImage iv = new RoundedImage(this, dp(18));
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setImageBitmap(logo);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(56), dp(56));
+            lp.setMargins(0, 0, dp(14), 0);
+            h.addView(iv, lp);
+        }
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView title = text("WysseTemp", 28, cText, fTitle);
+        col.addView(title);
+        TextView chip = text("Shizuku · KernelSU", 12, cMuted, fBody);
+        chip.setPadding(0, dp(2), 0, 0);
+        col.addView(chip);
+        h.addView(col);
+        return h;
+    }
+
+    private View buildStatusCard() {
+        LinearLayout card = card(cCard, 24);
+        LinearLayout st = new LinearLayout(this);
+        st.setOrientation(LinearLayout.HORIZONTAL);
+        st.setGravity(Gravity.CENTER_VERTICAL);
+        st.setPadding(dp(18), dp(16), dp(18), dp(16));
+
+        dot = text("●", 20, cMuted, fBody);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.setMargins(0, 0, dp(12), 0);
+        st.addView(dot, dlp);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        statusTitle = text("Проверка Shizuku…", 17, cText, fBodyMedium);
+        statusSub = text("", 12, cMuted, fBody);
+        statusSub.setPadding(0, dp(3), 0, 0);
+        col.addView(statusTitle);
+        col.addView(statusSub);
+        st.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(st);
+        return card;
+    }
+
+    private View buildInfoCard() {
+        LinearLayout card = card(cCard, 24);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(18), dp(6), dp(18), dp(6));
+        card.addView(col);
+        addInfoRow(col, "Устройство", safe(Build.MODEL) + " · " + safe(Build.DEVICE));
+        addInfoRow(col, "Ядро", System.getProperty("os.version", "?"));
+        addInfoRow(col, "Android", Build.VERSION.RELEASE + " · "
+                + (Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "?"));
+        return card;
+    }
+
+    private View buildManagerCard() {
+        LinearLayout card = card(cCard, 24);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(14), dp(18), dp(14));
+
+        TextView title = text("Менеджер", 13, cMuted, fBody);
+        card.addView(title);
 
         spinner = new Spinner(this);
         spinner.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, NAMES));
-        root.addView(spinner);
+        spinner.setPadding(dp(2), dp(2), dp(2), dp(2));
+        card.addView(spinner);
 
-        runBtn = new Button(this);
-        runBtn.setText("Получить рут");
-        runBtn.setEnabled(false);
-        runBtn.setOnClickListener(v -> onRunClicked());
-        root.addView(runBtn);
+        return card;
+    }
 
-        Button test = new Button(this);
-        test.setText("Проверить Shizuku (id)");
-        test.setOnClickListener(v -> new Thread(() -> append("$ id\n" + sh("id") + "\n")).start());
-        root.addView(test);
+    private View buildLogCard() {
+        LinearLayout card = card(cCard, 24);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(12), dp(18), dp(12));
 
-        Button pushBtn = new Button(this);
-        pushBtn.setText("Только загрузить движок");
-        pushBtn.setOnClickListener(v -> new Thread(() -> {
-            boolean ok = pushEngine();
-            append(ok ? "движок загружен\n" : "движок НЕ загружен\n");
-        }).start());
-        root.addView(pushBtn);
-
-        Button clear = new Button(this);
-        clear.setText("Очистить лог");
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(text("Лог", 14, cText, fBodyMedium),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView clear = text("очистить", 12, cAccent, fBodyMedium);
+        clear.setPadding(dp(8), dp(6), dp(2), dp(6));
         clear.setOnClickListener(v -> logView.setText(""));
-        root.addView(clear);
+        head.addView(clear);
+        card.addView(head);
 
-        logView = new TextView(this);
-        logView.setTextSize(11);
-        logView.setGravity(Gravity.START);
-        logView.setTextIsSelectable(true);
-        logView.setMovementMethod(new ScrollingMovementMethod());
-        ScrollView scroller = new ScrollView(this);
-        scroller.addView(logView);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        root.addView(scroller, lp);
-        return root;
+        logView = text("", 11, cMuted, Typeface.MONOSPACE);
+        logView.setHint("пока пусто — нажми «Получить рут»");
+        ScrollView ls = new ScrollView(this);
+        ls.addView(logView);
+        card.addView(ls, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(170)));
+        return card;
+    }
+
+    /** Duotone the photo into the app palette so it matches the green theme. */
+    private Bitmap stylePhoto(Bitmap src) {
+        if (src == null) return null;
+        int w = src.getWidth(), h = src.getHeight();
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        ColorMatrix cm = new ColorMatrix();
+        cm.setSaturation(0.2f);
+        p.setColorFilter(new ColorMatrixColorFilter(cm));
+        c.drawBitmap(src, 0, 0, p);
+
+        p.setColorFilter(null);
+        p.setColor(cAccent);
+        p.setAlpha(dark ? 115 : 90);
+        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.MULTIPLY));
+        c.drawRect(0, 0, w, h, p);
+
+        p.setXfermode(null);
+        p.setShader(new LinearGradient(0, h * 0.55f, 0, h,
+                0x00000000, dark ? 0xD006120C : 0x30FFFFFF, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, p);
+        p.setShader(null);
+        return out;
+    }
+
+    private void addInfoRow(LinearLayout parent, String k, String v) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.VERTICAL);
+        r.setPadding(0, dp(9), 0, dp(9));
+        r.addView(text(k, 12, cMuted, fBody));
+        r.addView(text(v, 14, cText, fBodyMedium));
+        parent.addView(r);
+        View sep = new View(this);
+        sep.setBackgroundColor(cLine);
+        parent.addView(sep, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.5f))));
+    }
+
+    private Button secondary(String label, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextSize(13);
+        b.setAllCaps(false);
+        b.setTypeface(fBodyMedium);
+        b.setTextColor(cAccent);
+        b.setBackground(round(cAccentSoft, 18));
+        b.setStateListAnimator(null);
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    private LinearLayout card(int color, int radius) {
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable g = round(color, radius);
+        g.setStroke(Math.max(1, dp(0.6f)), cLine);
+        v.setBackground(g);
+        v.setElevation(dp(1));
+        return v;
+    }
+
+    private GradientDrawable round(int color, int radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(radiusDp));
+        return g;
+    }
+
+    private static int blend(int base, int accent, float t) {
+        int r = (int) (Color.red(base) * (1 - t) + Color.red(accent) * t);
+        int g = (int) (Color.green(base) * (1 - t) + Color.green(accent) * t);
+        int b = (int) (Color.blue(base) * (1 - t) + Color.blue(accent) * t);
+        return Color.rgb(r, g, b);
+    }
+
+    private TextView text(String s, int sp, int color, Typeface tf) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        t.setTypeface(tf);
+        return t;
+    }
+
+    private LinearLayout.LayoutParams margins(int l, int t, int r, int b) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.setMargins(dp(l), dp(t), dp(r), dp(b));
+        return p;
+    }
+
+    private LinearLayout.LayoutParams margins(int l, int t, int r, int b, int h) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, h);
+        p.setMargins(dp(l), dp(t), dp(r), dp(b));
+        return p;
+    }
+
+    private LinearLayout.LayoutParams weight() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        p.setMargins(dp(4), 0, dp(4), 0);
+        return p;
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private int dp(float v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private static String safe(String s) {
+        return TextUtils.isEmpty(s) ? "?" : s;
     }
 
     private void refreshShizuku() {
         try {
             if (!Shizuku.pingBinder()) {
-                setStatus("Shizuku не запущен. Запусти Shizuku и открой экран снова.");
+                setStatus("Shizuku не запущен", "Запусти Shizuku и вернись сюда", true);
                 runBtn.setEnabled(false);
+                if (pushBtn != null) pushBtn.setEnabled(false);
                 return;
             }
             if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
-                setStatus("Shizuku: готов");
+                setStatus("Shizuku готов", "Движок пойдёт через shell", false);
                 runBtn.setEnabled(true);
+                if (pushBtn != null) pushBtn.setEnabled(true);
             } else {
-                setStatus("Нужно разрешение Shizuku — запрашиваю…");
+                setStatus("Нужен доступ Shizuku", "Запрашиваю разрешение…", false);
                 Shizuku.requestPermission(REQ);
             }
         } catch (Throwable t) {
-            setStatus("Shizuku недоступен: " + t);
+            setStatus("Shizuku недоступен", String.valueOf(t.getMessage()), true);
             runBtn.setEnabled(false);
+            if (pushBtn != null) pushBtn.setEnabled(false);
         }
+    }
+
+    private void setStatus(String title, String sub, boolean error) {
+        ui.post(() -> {
+            statusTitle.setText(title);
+            statusSub.setText(sub);
+            int color = error ? cDanger : cOk;
+            if (dot instanceof TextView) ((TextView) dot).setTextColor(color);
+            if (statusCard != null) {
+                GradientDrawable g = round(error ? cCard : blend(cCard, cAccent, dark ? 0.10f : 0.08f), 24);
+                g.setStroke(Math.max(1, dp(0.8f)), error ? 0x33FF6B6B : (dark ? 0x554ADE80 : 0x33127A47));
+                statusCard.setBackground(g);
+            }
+        });
+    }
+
+    private void startPulse() {
+        ui.post(() -> {
+            stopPulse();
+            if (!(dot instanceof TextView)) return;
+            pulse = ValueAnimator.ofFloat(1f, 0.35f, 1f);
+            pulse.setDuration(1100);
+            pulse.setRepeatCount(ValueAnimator.INFINITE);
+            pulse.addUpdateListener(a -> ((TextView) dot).setAlpha((float) a.getAnimatedValue()));
+            pulse.start();
+        });
+    }
+
+    private void stopPulse() {
+        if (pulse != null) { pulse.cancel(); pulse = null; }
+        if (dot != null) dot.setAlpha(1f);
     }
 
     private void onRunClicked() {
@@ -153,17 +493,18 @@ public class MainActivity extends Activity {
         }
         busy = true;
         runBtn.setEnabled(false);
+        setStatus("Работаю…", "Обычно 1–3 минуты", false);
+        startPulse();
         final String pkg = PKGS[Math.max(0, spinner.getSelectedItemPosition())];
         new Thread(() -> runExploit(pkg)).start();
     }
 
-    /** Pushes the bundled engine over Shizuku without relying on stdin. */
     private boolean pushEngine() {
         try {
             byte[] data = readAsset("timer");
             String b64 = Base64.encodeToString(data, Base64.NO_WRAP);
             append("== загрузка движка (" + data.length + " байт) ==\n");
-            sh("/system/bin/rm -f " + DIR + "/timer.b64; mkdir -p " + DIR);
+            sh("/system/bin/rm -f " + DIR + "/timer.b64; /system/bin/mkdir -p " + DIR);
 
             final int step = 48000;
             for (int off = 0; off < b64.length(); off += step) {
@@ -175,7 +516,8 @@ public class MainActivity extends Activity {
                 }
             }
             String fin = sh("/system/bin/base64 -d " + DIR + "/timer.b64 > " + DIR + "/timer.new && "
-                    + "/system/bin/chmod 755 " + DIR + "/timer.new && /system/bin/mv -f " + DIR + "/timer.new " + DIR + "/timer && rm -f " + DIR + "/timer.b64 && echo PUSHED");
+                    + "/system/bin/chmod 755 " + DIR + "/timer.new && /system/bin/mv -f " + DIR + "/timer.new "
+                    + DIR + "/timer && /system/bin/rm -f " + DIR + "/timer.b64 && echo PUSHED");
             append(fin.trim() + "\n");
             return fin.contains("PUSHED");
         } catch (Throwable t) {
@@ -222,25 +564,25 @@ public class MainActivity extends Activity {
             if (loaded) {
                 append("\n== KSU_LOADED, проверяю su ==\n");
                 append(sh("su -c id") + "\n");
-                append(sh("grep -i kernelsu /proc/modules") + "\n");
+                setStatus("Готово: рут работает", "su в u:r:ksu:s0", false);
                 finish(true);
             } else {
-                append(parked ? "\n! движок запарковался (неудача) — нужен ребут\n"
+                append(parked ? "\n! движок запарковался — нужен ребут\n"
                               : "\n! вердикта нет за 15 минут\n");
+                setStatus("Не вышло", parked ? "Нужен ребут и ещё попытка" : "Смотри лог", true);
                 finish(false);
             }
         } catch (Throwable t) {
             append("Ошибка: " + t + "\n");
+            setStatus("Ошибка", String.valueOf(t.getMessage()), true);
             finish(false);
         }
     }
 
     private void finish(boolean ok) {
         busy = false;
-        ui.post(() -> {
-            runBtn.setEnabled(true);
-            setStatus(ok ? "Готово: рут работает" : "Не вышло (см. лог)");
-        });
+        stopPulse();
+        ui.post(() -> runBtn.setEnabled(true));
     }
 
     private String sh(String cmd) {
@@ -274,16 +616,42 @@ public class MainActivity extends Activity {
     }
 
     private void append(String s) {
-        ui.post(() -> logView.append(s));
-    }
-
-    private void setStatus(String s) {
-        ui.post(() -> status.setText(s));
+        ui.post(() -> {
+            logView.append(s);
+            View parent = (View) logView.getParent();
+            if (parent != null) parent.post(() -> {
+                if (parent instanceof ScrollView)
+                    ((ScrollView) parent).fullScroll(View.FOCUS_DOWN);
+            });
+        });
     }
 
     @Override
     protected void onDestroy() {
         Shizuku.removeRequestPermissionResultListener(permListener);
         super.onDestroy();
+    }
+
+    /** Rounded-corner ImageView without AndroidX. */
+    static class RoundedImage extends ImageView {
+        private final Path path = new Path();
+        private final RectF rect = new RectF();
+        private final float radius;
+
+        RoundedImage(android.content.Context c, float radius) {
+            super(c);
+            this.radius = radius;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            path.reset();
+            rect.set(0, 0, getWidth(), getHeight());
+            path.addRoundRect(rect, radius, radius, Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(path);
+            super.onDraw(canvas);
+            canvas.restore();
+        }
     }
 }

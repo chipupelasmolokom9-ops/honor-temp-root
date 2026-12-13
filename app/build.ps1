@@ -22,6 +22,16 @@ $keystore = Join-Path $here "debug.keystore"
 Remove-Item $build -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$build\obj", "$build\dex", "$build\assets", (Split-Path $Out) | Out-Null
 
+# app assets (fonts, avatar); the engine binary comes from the known-good backup
+if (Test-Path (Join-Path $here "res")) {
+    & $aapt2 compile --dir (Join-Path $here "res") -o "$build\res.zip"
+    if ($LASTEXITCODE -ne 0) { throw "aapt2 compile failed" }
+}
+if (Test-Path (Join-Path $here "assets")) {
+    Get-ChildItem (Join-Path $here "assets") -Force | ForEach-Object {
+        Copy-Item $_.FullName (Join-Path "$build\assets" $_.Name) -Recurse -Force
+    }
+}
 Copy-Item (Join-Path $here "..\backup\hey3-w09-ab15936612\timer") "$build\assets\timer" -Force
 
 $shizukuJar = Join-Path $SdkRoot "aar\api-12.2.0\classes.jar"
@@ -42,7 +52,7 @@ Pop-Location
 
 # 3. link base apk with manifest + assets
 & $aapt2 link -o "$build\base.apk" -I $androidJar --manifest "$here\AndroidManifest.xml" `
-    --min-sdk-version 26 --target-sdk-version 35 -A "$build\assets"
+    --min-sdk-version 26 --target-sdk-version 36 -R "$build\res.zip" -A "$build\assets"
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
 # 4. put classes.dex into the apk
