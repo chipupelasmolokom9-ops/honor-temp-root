@@ -43,6 +43,13 @@ final class L {
             case "footer":
                 return r ? "WysseTemp 1.0 · открытый код на GitHub"
                          : "WysseTemp 1.0 · open source on GitHub";
+            case "settings": return r ? "Настройки" : "Settings";
+            case "auto_update": return r ? "Проверять обновления автоматически" : "Check for updates automatically";
+            case "check_now": return r ? "Проверить сейчас" : "Check now";
+            case "upd_fail": return r ? "Не удалось проверить (нет сети?)" : "Check failed (no network?)";
+            case "upd_available": return r ? "Доступно обновление" : "Update available";
+            case "up_to_date": return r ? "У тебя последняя версия" : "You are up to date";
+            case "download": return r ? "Скачать" : "Download";
             case "disc_title":
                 return r ? "Важно: прочитай перед запуском" : "Important: read before running";
             case "accept": return r ? "Принимаю" : "I accept";

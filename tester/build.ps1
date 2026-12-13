@@ -11,6 +11,9 @@ $build = Join-Path $here "build"
 $bt = Join-Path $SdkRoot "bt\android-14"
 if (-not (Test-Path (Join-Path $bt "aapt2.exe"))) { $bt = Join-Path $SdkRoot "bt" }
 $androidJar = Join-Path $SdkRoot "plat\android-35\android.jar"
+$shizukuJar = Join-Path $SdkRoot "aar\api-12.2.0\classes.jar"
+$shizukuProviderJar = Join-Path $SdkRoot "aar\provider-12.2.0\classes.jar"
+$shizukuAidlJar = Join-Path $SdkRoot "aar\aidl-12.2.0.jar"
 $aapt2 = Join-Path $bt "aapt2.exe"
 $d8 = Join-Path $bt "d8.bat"
 $zipalign = Join-Path $bt "zipalign.exe"
@@ -40,13 +43,13 @@ if (Test-Path (Join-Path $here "assets")) {
 
 # 1. compile java
 $sources = Get-ChildItem "$here\src" -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-& $javac -source 8 -target 8 -encoding UTF-8 -classpath "$androidJar" -d "$build\obj" $sources
+& $javac -source 8 -target 8 -encoding UTF-8 -classpath "$androidJar;$shizukuJar;$shizukuProviderJar;$shizukuAidlJar" -d "$build\obj" $sources
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
 # 2. dex
 Push-Location $build
 & $d8 --lib $androidJar --min-api 26 --output "$build\dex" `
-    (Get-ChildItem "$build\obj" -Recurse -Filter *.class | ForEach-Object { $_.FullName }) 
+    (Get-ChildItem "$build\obj" -Recurse -Filter *.class | ForEach-Object { $_.FullName }) $shizukuJar $shizukuProviderJar $shizukuAidlJar 
 if ($LASTEXITCODE -ne 0) { Pop-Location; throw "d8 failed" }
 Pop-Location
 

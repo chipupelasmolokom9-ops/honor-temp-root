@@ -1,11 +1,16 @@
 package com.wyssetemp.tester;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.app.ActivityManager;
 import android.os.Bundle;
+import android.widget.CheckBox;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.method.ScrollingMovementMethod;
@@ -27,6 +32,8 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
+import rikka.shizuku.Shizuku;
+
 /** Watches whether the temporary root survives: calls `su -c id` on a timer. */
 public class MainActivity extends Activity {
 
@@ -40,12 +47,15 @@ public class MainActivity extends Activity {
     private TextView status, counters, logView;
     private Button startBtn;
     private Spinner durationSpinner;
+    private CheckBox stressBox;
+    private int ticks;
 
     private volatile boolean running;
     private int ok, fail, streak, best;
     private long startedAt;
     private long lastUptime = -1;
 
+    private static final int REQ = 0x5453;
     private static final int INTERVAL_MS = 15_000;
     private static final int[] MINUTES = {5, 10, 30, 60};
 
@@ -136,6 +146,14 @@ public class MainActivity extends Activity {
         durationSpinner.setSelection(1);
         row.addView(durationSpinner);
         inner.addView(row);
+
+        stressBox = new CheckBox(this);
+        stressBox.setText("Нагружать систему (память, браузер)");
+        stressBox.setTypeface(fBodyMedium);
+        stressBox.setTextColor(cText);
+        stressBox.setTextSize(14);
+        stressBox.setChecked(true);
+        inner.addView(stressBox);
         root.addView(card, margins(0, 0, 0, 12));
 
         startBtn = new Button(this);
@@ -173,6 +191,7 @@ public class MainActivity extends Activity {
             return;
         }
         ok = fail = streak = best = 0;
+        ticks = 0;
         running = true;
         startedAt = System.currentTimeMillis();
         status.setText("идёт тест…");
@@ -185,6 +204,8 @@ public class MainActivity extends Activity {
     private void tick() {
         if (!running) return;
         new Thread(() -> {
+            ticks++;
+            if (stressBox != null && stressBox.isChecked()) stress(ticks);
             boolean good = checkRoot();
             String up = uptime();
             ui.post(() -> {
@@ -210,6 +231,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean checkRoot() {
+        // Only the app's own su grant is tested: that is what "root" means here.
         try {
             Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", "id"});
             BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
@@ -220,6 +242,32 @@ public class MainActivity extends Activity {
             return sb.toString().contains("uid=0");
         } catch (Throwable t) {
             return false;
+        }
+    }
+
+    private void stress(int n) {
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            long avail = mi.availMem / (1024 * 1024);
+            byte[] hog = new byte[96 * 1024 * 1024];
+            for (int i = 0; i < hog.length; i += 4096) hog[i] = (byte) i;
+            Thread.sleep(2500);
+            hog = null;
+            System.gc();
+            String extra = "";
+            if (n % 5 == 0) {
+                Intent web = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"));
+                web.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try { startActivity(web); extra = " +браузер"; } catch (Throwable ignored) { }
+            }
+            if (n % 7 == 0) {
+                try { Runtime.getRuntime().exec(new String[]{"su", "-c", "am kill-all"}).waitFor(); extra += " +kill-all"; } catch (Throwable ignored) { }
+            }
+            log("нагрузка: свободно " + avail + " МБ" + extra);
+        } catch (Throwable t) {
+            log("нагрузка не удалась: " + t);
         }
     }
 

@@ -36,6 +36,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -43,7 +44,11 @@ import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.io.InputStream;
 
 import rikka.shizuku.Shizuku;
@@ -53,6 +58,9 @@ public class MainActivity extends Activity {
 
     private static final int REQ = 0x5754;
     private static final String DIR = "/data/local/tmp/wyssetemp";
+    private static final String VERSION = "1.0";
+    private static final String API_LATEST =
+            "https://api.github.com/repos/chipupelasmolokom9-ops/wyssetemp/releases/latest";
 
     private static final String[] NAMES = L.managers();
     private static final String[] PKGS = {
@@ -73,6 +81,8 @@ public class MainActivity extends Activity {
     private ValueAnimator pulse;
     private View statusCard, dot, managerCard;
     private ProgressBar bar;
+    private View updateCard;
+    private TextView updateInfo;
     private long startedAt;
     private int progressPct;
 
@@ -116,6 +126,146 @@ public class MainActivity extends Activity {
         setContentView(buildUi());
         Shizuku.addRequestPermissionResultListener(permListener);
         refreshShizuku();
+        if (getPreferences(MODE_PRIVATE).getBoolean("autoUpdate", true)) checkUpdates(false, null);
+    }
+
+    private View buildUpdateCard() {
+        LinearLayout card = card(cCard, 24);
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.HORIZONTAL);
+        inner.setGravity(Gravity.CENTER_VERTICAL);
+        inner.setPadding(dp(18), dp(14), dp(18), dp(14));
+        updateInfo = text("", 13, cText, fBodyMedium);
+        inner.addView(updateInfo, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView go = text(L.s("download"), 13, cAccent, fBodyMedium);
+        go.setPadding(dp(10), dp(6), dp(4), dp(6));
+        go.setOnClickListener(v -> openUrl("https://github.com/chipupelasmolokom9-ops/wyssetemp/releases/latest"));
+        inner.addView(go);
+        card.addView(inner);
+        return card;
+    }
+
+    private void showSettings() {
+        ScrollView sc = new ScrollView(this);
+        sc.setFillViewport(true);
+        sc.setBackgroundColor(cBg);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(16) + statusBarHeight(), dp(20), dp(26));
+        sc.addView(root);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back = text("‹", 26, cAccent, fBody);
+        back.setPadding(dp(2), 0, dp(14), 0);
+        back.setOnClickListener(v -> startMain());
+        top.addView(back);
+        top.addView(text(L.s("settings"), 22, cText, fTitle));
+        root.addView(top, margins(0, 0, 0, 16));
+
+        LinearLayout card = card(cCard, 24);
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        inner.setPadding(dp(18), dp(16), dp(18), dp(16));
+        inner.addView(text("WysseTemp " + VERSION, 13, cMuted, fBody));
+
+        CheckBox auto = new CheckBox(this);
+        auto.setText(L.s("auto_update"));
+        auto.setTypeface(fBodyMedium);
+        auto.setTextColor(cText);
+        auto.setTextSize(14);
+        auto.setChecked(getPreferences(MODE_PRIVATE).getBoolean("autoUpdate", true));
+        auto.setOnCheckedChangeListener((b, v) ->
+                getPreferences(MODE_PRIVATE).edit().putBoolean("autoUpdate", v).apply());
+        inner.addView(auto);
+
+        TextView result = text("", 13, cMuted, fBody);
+        result.setPadding(0, dp(8), 0, dp(8));
+        inner.addView(result);
+
+        Button check = new Button(this);
+        check.setText(L.s("check_now"));
+        check.setAllCaps(false);
+        check.setTypeface(fBodyMedium);
+        check.setTextColor(cAccent);
+        check.setBackground(round(cAccentSoft, 18));
+        check.setStateListAnimator(null);
+        check.setOnClickListener(v -> checkUpdates(true, result));
+        inner.addView(check, margins(0, 0, 0, 0, dp(46)));
+        card.addView(inner);
+        root.addView(card);
+        setContentView(sc);
+    }
+
+    private void checkUpdates(boolean manual, TextView out) {
+        new Thread(() -> {
+            String tag = null, apk = null;
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(API_LATEST).openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                c.setRequestProperty("User-Agent", "WysseTemp");
+                if (c.getResponseCode() == 200) {
+                    BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream()));
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = r.readLine()) != null) sb.append(line);
+                    String body = sb.toString();
+                    java.util.regex.Matcher m = java.util.regex.Pattern
+                            .compile("\"tag_name\"\\s*:\\s*\"([^\"]+)\"").matcher(body);
+                    if (m.find()) tag = m.group(1);
+                    m = java.util.regex.Pattern
+                            .compile("\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.apk)\"").matcher(body);
+                    if (m.find()) apk = m.group(1);
+                }
+            } catch (Throwable ignored) {
+            }
+
+            final String t = tag, a = apk;
+            ui.post(() -> {
+                if (t == null) {
+                    if (out != null) out.setText(manual ? L.s("upd_fail") : "");
+                    return;
+                }
+                boolean newer = versionNewer(t, VERSION);
+                if (out != null) out.setText(newer ? L.s("upd_available") + " " + t : L.s("up_to_date"));
+                if (newer) {
+                    updateInfo.setText(L.s("upd_available") + " " + t);
+                    updateCard.setVisibility(View.VISIBLE);
+                    updateCard.setOnClickListener(v -> openUrl(a != null ? a
+                            : "https://github.com/chipupelasmolokom9-ops/wyssetemp/releases/latest"));
+                }
+            });
+        }).start();
+    }
+
+    private static boolean versionNewer(String tag, String current) {
+        int[] a = nums(tag), b = nums(current);
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            int x = i < a.length ? a[i] : 0;
+            int y = i < b.length ? b[i] : 0;
+            if (x != y) return x > y;
+        }
+        return false;
+    }
+
+    private static int[] nums(String s) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d+").matcher(s);
+        java.util.List<Integer> l = new java.util.ArrayList<>();
+        while (m.find()) l.add(Integer.parseInt(m.group()));
+        int[] r = new int[l.size()];
+        for (int i = 0; i < r.length; i++) r[i] = l.get(i);
+        return r;
+    }
+
+    private void openUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Throwable ignored) {
+        }
     }
 
     private View buildDisclaimer() {
@@ -278,7 +428,12 @@ public class MainActivity extends Activity {
         greet = text(greeting(), 13, cMuted, fBody);
         greet.setPadding(0, dp(3), 0, 0);
         col.addView(greet);
-        h.addView(col);
+        h.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView gear = text("⚙", 22, cMuted, fBody);
+        gear.setPadding(dp(10), dp(6), dp(2), dp(6));
+        gear.setOnClickListener(v -> showSettings());
+        h.addView(gear);
         return h;
     }
 
@@ -690,8 +845,8 @@ public class MainActivity extends Activity {
 
     private void finish(boolean ok) {
         busy = false;
-        stopPulse();
         ui.post(() -> {
+            stopPulse();
             runBtn.setVisibility(View.VISIBLE);
             runBtn.setEnabled(true);
             if (managerCard != null) managerCard.setVisibility(View.VISIBLE);
