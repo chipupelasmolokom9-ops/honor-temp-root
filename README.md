@@ -1,4 +1,4 @@
-# WysseTemp — temporary KernelSU root on Honor Pad 10 (HEY3-W00)
+# WysseTemp — Honor Pad Temp Root
 
 Temporary root for a **locked-bootloader** Honor Pad 10: no partition writes, no
 boot image patching. The exploit gives a `uid=0` credential, then KernelSU /
