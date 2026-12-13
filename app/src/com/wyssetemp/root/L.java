@@ -41,8 +41,8 @@ final class L {
             case "placeholder":
                 return r ? "пока пусто — нажми «Получить рут»" : "empty — press “Get root”";
             case "footer":
-                return r ? "WysseTemp 1.0 · открытый код на GitHub"
-                         : "WysseTemp 1.0 · open source on GitHub";
+                return r ? "WysseTemp 1.1 · открытый код на GitHub"
+                         : "WysseTemp 1.1 · open source on GitHub";
             case "add_own": return r ? "Добавить свой профиль" : "Add your own profile";
             case "cp_name": return r ? "Название (например HONOR Pad X)" : "Name (e.g. HONOR Pad X)";
             case "cp_kernel": return r ? "Ядро (uname -r)" : "Kernel (uname -r)";

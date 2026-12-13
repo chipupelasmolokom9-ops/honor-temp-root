@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
 
     private static final int REQ = 0x5754;
     private static final String DIR = "/data/local/tmp/wyssetemp";
-    private static final String VERSION = "1.0";
+    private static final String VERSION = "1.1";
     private static final String[] CATALOG_URLS = {
             "https://cdn.jsdelivr.net/gh/chipupelasmolokom9-ops/honor-temp-root@main/catalog/devices.json",
             "https://raw.githubusercontent.com/chipupelasmolokom9-ops/honor-temp-root/main/catalog/devices.json"
