@@ -1,0 +1,94 @@
+name: build-gki-lkm
+
+# Builds the exact GKI tree for Honor Pad 10 (HEY3-W09):
+#   5.15.194-android13-8-00038-g853eb7b6b965-ab15936612
+# and produces Module.symvers + a canary module (hello.ko) with matching
+# vermagic and symbol CRCs.  That is what makes insmod possible on the device
+# (CONFIG_MODVERSIONS=y, CONFIG_MODULE_FORCE_LOAD=n).
+#
+# Run it from the Actions tab ("Run workflow"), then download the
+# "lkm-artifacts" archive.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-lkm.yml"
+      - "lkm/**"
+      - "kernel.config"
+
+env:
+  KERNEL_COMMIT: 853eb7b6b965cb9491769c38ee08ee6e9532fe69
+  KERNEL_SUFFIX: "-android13-8-00038-g853eb7b6b965-ab15936612"
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 240
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison flex libssl-dev libelf-dev python3 zip unzip cpio rsync
+
+      - name: Fetch Android clang (NDK r27c = clang 18.0.3 r522817)
+        run: |
+          curl -sSL -o ndk.zip https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
+          unzip -q ndk.zip
+          echo "$PWD/android-ndk-r27c/toolchains/llvm/prebuilt/linux-x86_64/bin" >> $GITHUB_PATH
+
+      - name: Clone kernel/common at the device commit
+        run: |
+          git init kernel
+          cd kernel
+          git remote add origin https://android.googlesource.com/kernel/common
+          git fetch --depth 1 origin "$KERNEL_COMMIT"
+          git checkout -q FETCH_HEAD
+          git log -1 --format='%H %s'
+
+      - name: Configure with the device config and exact release string
+        run: |
+          cp kernel.config kernel/.config
+          cd kernel
+          ./scripts/config --set-str LOCALVERSION "$KERNEL_SUFFIX"
+          ./scripts/config --disable LOCALVERSION_AUTO
+          ./scripts/config --enable MODULES
+          ./scripts/config --enable MODVERSIONS
+          make ARCH=arm64 LLVM=1 olddefconfig
+
+      - name: Build Image, modules and Module.symvers
+        run: |
+          cd kernel
+          make ARCH=arm64 LLVM=1 -j"$(nproc)" Image modules
+
+      - name: Build the canary module
+        run: |
+          cd kernel
+          make ARCH=arm64 LLVM=1 M="$GITHUB_WORKSPACE/lkm/hello" modules
+
+      - name: Show module metadata
+        run: |
+          ls -l lkm/hello/hello.ko kernel/Module.symvers
+          strings lkm/hello/hello.ko | grep -m1 vermagic || true
+          head -3 kernel/Module.symvers
+
+      - name: Build KernelSU LKM (best effort)
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/tiann/KernelSU ksu
+          cd kernel
+          make ARCH=arm64 LLVM=1 M="$GITHUB_WORKSPACE/ksu/kernel" CONFIG_KSU=m modules
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lkm-artifacts
+          path: |
+            lkm/hello/hello.ko
+            kernel/Module.symvers
+            kernel/.config
+            ksu/kernel/*.ko
+          if-no-files-found: warn

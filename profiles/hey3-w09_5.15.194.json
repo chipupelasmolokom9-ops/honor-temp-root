@@ -1,0 +1,111 @@
+{
+  "cve": "CVE-2026-98260",
+  "release": "5.15.194-android13-8-00038-g853eb7b6b965-ab15936612",
+  "release_source": "user",
+  "banner_release": "%s",
+  "vmlinux": "C:\\\u0432\u0430\u0436\u043d\u043e\\\u0442\u0435\u043c\u043f\u0440\u0443\u0442\u0445\u043e\u043d\u043e\u0440\u043f\u0430\u043410\\vmlinux.elf",
+  "config": "C:\\\u0432\u0430\u0436\u043d\u043e\\\u0442\u0435\u043c\u043f\u0440\u0443\u0442\u0445\u043e\u043d\u043e\u0440\u043f\u0430\u043410\\kernel.config",
+  "fields": [
+    {
+      "name": "mem_alloc_profiling",
+      "value": "off",
+      "status": "VERIFIED",
+      "evidence": "from .\\kernel.config"
+    },
+    {
+      "name": "timer_site",
+      "value": "0xffffffc00827e288",
+      "status": "VERIFIED",
+      "evidence": "do_timer_create+0xa0 bl ('kmem_cache_alloc_noprof', 'kmem_cache_alloc') (untagged call; no baseline cross-check)"
+    },
+    {
+      "name": "timer_low21",
+      "value": "0x7e288",
+      "status": "VERIFIED",
+      "evidence": "return address & 0x1fffff"
+    },
+    {
+      "name": "task_site",
+      "value": null,
+      "status": "UNRESOLVED",
+      "evidence": "allocator symbol kmem_cache_alloc_node_noprof/kmem_cache_alloc_node missing"
+    },
+    {
+      "name": "cred_low21",
+      "value": "0x18a6dc",
+      "status": "VERIFIED",
+      "evidence": "prepare_creds+0x20 bl ('kmem_cache_alloc_noprof', 'kmem_cache_alloc') (untagged call; no baseline cross-check), ret & 0x1fffff"
+    },
+    {
+      "name": "selinux_state",
+      "value": "0xffffffc00adbad88",
+      "status": "VERIFIED",
+      "evidence": "symtab selinux_state"
+    },
+    {
+      "name": "root_user",
+      "value": "0xffffffc00ab32770",
+      "status": "VERIFIED",
+      "evidence": "symtab root_user"
+    },
+    {
+      "name": "init_user_ns",
+      "value": "0xffffffc00acde2d0",
+      "status": "VERIFIED",
+      "evidence": "symtab init_user_ns"
+    },
+    {
+      "name": "init_groups",
+      "value": "0xffffffc00ab33b28",
+      "status": "VERIFIED",
+      "evidence": "symtab init_groups"
+    },
+    {
+      "name": "init_ucounts",
+      "value": "0xffffffc00ab33ff0",
+      "status": "VERIFIED",
+      "evidence": "symtab init_ucounts"
+    },
+    {
+      "name": "_text",
+      "value": "0xffffffc008000000",
+      "status": "CHANGED",
+      "evidence": "link base differs from 0xffffffc080000000"
+    },
+    {
+      "name": "trace_kmem_alloc",
+      "value": 0,
+      "status": "RUNTIME",
+      "evidence": "boot-assigned trace event ID; keep 0 and probe"
+    },
+    {
+      "name": "trace_kmalloc",
+      "value": 0,
+      "status": "RUNTIME",
+      "evidence": "boot-assigned trace event ID; keep 0 and probe"
+    },
+    {
+      "name": "trace_mm_page_free",
+      "value": 0,
+      "status": "RUNTIME",
+      "evidence": "boot-assigned trace event ID; keep 0 and probe"
+    },
+    {
+      "name": "trace_mm_page_alloc",
+      "value": 0,
+      "status": "RUNTIME",
+      "evidence": "boot-assigned trace event ID; keep 0 and probe"
+    },
+    {
+      "name": "banner_release",
+      "value": "%s",
+      "status": "INFO",
+      "evidence": "--release override differs from banner"
+    }
+  ],
+  "snippet": "    /* WARNING: unresolved fields are placeholders; do not use this entry. */\n    {\n        \"5.15.194-android13-8-00038-g853eb7b6b965-ab15936612\",\n        \"YLP-W00 5.15.194-android13-8-00038-g853eb7b6b965-ab15936612 (static adaptation; runtime pending)\",\n        0,\n        0, 0, 0, 0,\n        0xffffffc00827e288ULL, 0x7e288ULL,\n        0x0ULL /* UNRESOLVED */, 0x0ULL /* UNRESOLVED */,\n        0x18a6dcULL,\n        0xffffffc00adbad88ULL,\n        0xffffffc00ab32770ULL,\n        0xffffffc00acde2d0ULL,\n        0xffffffc00ab33b28ULL,\n        0xffffffc00ab33ff0ULL,\n    },",
+  "symbol_diff": [],
+  "ko": null,
+  "kosyms": null,
+  "ko_error": null
+}

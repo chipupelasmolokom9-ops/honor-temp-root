@@ -1,0 +1,15 @@
+# build artifacts
+/out/
+*.o
+*.elf
+*.map
+
+# python
+__pycache__/
+*.pyc
+
+# device dumps / local scratch
+/scratch/
+*.img
+*.bin
+run.log
