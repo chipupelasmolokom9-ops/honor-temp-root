@@ -5,17 +5,25 @@ boot image patching. The exploit gives a `uid=0` credential, then KernelSU /
 ReSukiSU is loaded **in memory** through the manager's own `libksud.so late-load`.
 Reboot removes everything.
 
+**Download:** [Releases v1.0](https://github.com/chipupelasmolokom9-ops/honor-temp-root/releases/tag/v1.0) — `WysseTemp-1.0.apk` (Shizuku client) and `WysseTempTester-1.0.apk`.
+
 Verified on:
 
 | | |
 |---|---|
-| Device | Honor Pad 10 `HEY3-W00` (`HNHEY3-Q1`), Android 13 / MagicOS 10 |
+| Device | Honor Pad 10 `HEY3-W00` (`HNHEY3-Q1`), MagicOS 10 (Android 16) |
 | Kernel | `5.15.194-android13-8-00038-g853eb7b6b965-ab15936612` (GKI 5.15) |
 | Bootloader | locked, `user` build |
 | Exploit | CVE-2026-98260 — UAF in `posix-cpu-timers` vs `execve` |
 | Result | `su -c id` → `uid=0(root) ... context=u:r:ksu:s0` |
 | Managers | KernelSU v3.3.2 (uapi 7), ReSukiSU v4.2.0-rc3 (uapi 4) |
 | Lifetime | until reboot |
+
+## Screenshots
+
+| App | Settings | Tester |
+|---|---|---|
+| ![](docs/screenshots/main.png) | ![](docs/screenshots/settings.png) | ![](docs/screenshots/tester.png) |
 
 ## Quick start
 
