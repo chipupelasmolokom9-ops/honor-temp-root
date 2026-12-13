@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
     private static final String DIR = "/data/local/tmp/wyssetemp";
     private static final String VERSION = "1.0";
     private static final String API_LATEST =
-            "https://api.github.com/repos/chipupelasmolokom9-ops/wyssetemp/releases/latest";
+            "https://api.github.com/repos/chipupelasmolokom9-ops/honor-temp-root/releases/latest";
 
     private static final String[] NAMES = L.managers();
     private static final String[] PKGS = {
@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView go = text(L.s("download"), 13, cAccent, fBodyMedium);
         go.setPadding(dp(10), dp(6), dp(4), dp(6));
-        go.setOnClickListener(v -> openUrl("https://github.com/chipupelasmolokom9-ops/wyssetemp/releases/latest"));
+        go.setOnClickListener(v -> openUrl("https://github.com/chipupelasmolokom9-ops/honor-temp-root/releases/latest"));
         inner.addView(go);
         card.addView(inner);
         return card;
@@ -236,7 +236,7 @@ public class MainActivity extends Activity {
                     updateInfo.setText(L.s("upd_available") + " " + t);
                     updateCard.setVisibility(View.VISIBLE);
                     updateCard.setOnClickListener(v -> openUrl(a != null ? a
-                            : "https://github.com/chipupelasmolokom9-ops/wyssetemp/releases/latest"));
+                            : "https://github.com/chipupelasmolokom9-ops/honor-temp-root/releases/latest"));
                 }
             });
         }).start();
@@ -394,7 +394,7 @@ public class MainActivity extends Activity {
         footer.setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://github.com/chipupelasmolokom9-ops/wyssetemp")));
+                        Uri.parse("https://github.com/chipupelasmolokom9-ops/honor-temp-root")));
             } catch (Throwable ignored) {
             }
         });
