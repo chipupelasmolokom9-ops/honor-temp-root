@@ -2,6 +2,8 @@ package com.wyssetemp.root;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.widget.EditText;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.pm.PackageManager;
@@ -309,6 +311,7 @@ public class MainActivity extends Activity {
         list.setOrientation(LinearLayout.VERTICAL);
         root.addView(list);
         setContentView(sc);
+        addCustomCards(list);
 
         new Thread(() -> {
             String body = null;
@@ -332,12 +335,14 @@ public class MainActivity extends Activity {
             final String data = body;
             ui.post(() -> {
                 list.removeAllViews();
+                addCustomCards(list);
                 if (data == null) {
                     list.addView(text(L.s("upd_fail"), 13, cDanger, fBody));
                     return;
                 }
                 java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\{[^{}]*\\}").matcher(data);
                 int count = 0;
+                boolean matched = false;
                 while (m.find() && count < 40) {
                     String obj = m.group();
                     String name = field(obj, "name");
@@ -349,11 +354,14 @@ public class MainActivity extends Activity {
                     String loader = field(obj, "loader");
                     String url = field(obj, "url");
                     if (name == null) continue;
-                    boolean current = same(Build.MODEL, model) || same(Build.DEVICE, dev);
+                    boolean current = same(Build.MODEL, model) || same(Build.DEVICE, dev)
+                            || like(Build.MODEL, model) || like(Build.DEVICE, dev);
+                    if (current) matched = true;
                     list.addView(deviceCard(name, model, kernel, method, loader, status, url, current),
                             margins(0, 0, 0, 10));
                     count++;
                 }
+                if (!matched) list.addView(notFoundCard(), 0);
             });
         }).start();
     }
@@ -364,9 +372,95 @@ public class MainActivity extends Activity {
         return m.find() ? m.group(1) : null;
     }
 
+    private static boolean like(String a, String b) {
+        if (a == null || b == null) return false;
+        String x = a.toLowerCase(java.util.Locale.US).replace(" ", "");
+        String y = b.toLowerCase(java.util.Locale.US).replace(" ", "");
+        return x.contains(y) || y.contains(x);
+    }
+
     private static boolean same(String a, String b) {
         if (a == null || b == null) return false;
         return a.trim().equalsIgnoreCase(b.trim());
+    }
+
+    private void addCustomProfile() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        final EditText name = new EditText(this);
+        name.setHint(L.s("cp_name"));
+        final EditText kernel = new EditText(this);
+        kernel.setHint(L.s("cp_kernel"));
+        final EditText url = new EditText(this);
+        url.setHint("https://github.com/...");
+        box.addView(name); box.addView(kernel); box.addView(url);
+
+        new AlertDialog.Builder(this)
+                .setTitle(L.s("add_own"))
+                .setView(box)
+                .setPositiveButton(L.s("save"), (d, w) -> {
+                    String n = name.getText().toString().trim();
+                    String k = kernel.getText().toString().trim();
+                    String u = url.getText().toString().trim();
+                    if (n.isEmpty()) return;
+                    String cur = getPreferences(MODE_PRIVATE).getString("custom", "");
+                    cur = (cur.isEmpty() ? "" : cur + "\n") + n + "|" + k + "|" + u;
+                    getPreferences(MODE_PRIVATE).edit().putString("custom", cur).apply();
+                    showDevices();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void addCustomCards(LinearLayout list) {
+        String cur = getPreferences(MODE_PRIVATE).getString("custom", "");
+        if (cur.isEmpty()) return;
+        for (String line : cur.split("\n")) {
+            String[] p = line.split("\\|");
+            if (p.length < 1 || p[0].isEmpty()) continue;
+            String n = p[0];
+            String k = p.length > 1 ? p[1] : "";
+            String u = p.length > 2 ? p[2] : null;
+            list.addView(deviceCard(n, L.s("own_profile"), k, "", null,
+                    "experimental", u, true), margins(0, 0, 0, 10));
+        }
+    }
+
+    private View notFoundCard() {
+        String model = Build.MODEL;
+        String dev = Build.DEVICE;
+        String kernel = System.getProperty("os.version", "?");
+        LinearLayout card = card(dark ? 0xFF2A1A12 : 0xFFFFF6E5, 22);
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        inner.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.addView(inner);
+
+        inner.addView(text(L.s("not_found"), 15, cText, fBodyMedium));
+        inner.addView(text(model + " · " + dev + " · " + kernel, 11, cMuted, fBody));
+
+        TextView propose = text(L.s("propose"), 13, cAccent, fBodyMedium);
+        propose.setPadding(0, dp(10), 0, dp(2));
+        propose.setOnClickListener(v -> {
+            String title = "Add device: " + model + " (" + dev + ")";
+            String body = "Device: " + model + "\nCodename: " + dev
+                    + "\nKernel: " + kernel + "\nAndroid: " + Build.VERSION.RELEASE
+                    + "\n\nLoader / notes:\n";
+            openUrl("https://github.com/chipupelasmolokom9-ops/honor-temp-root/issues/new?title="
+                    + Uri.encode(title) + "&body=" + Uri.encode(body));
+        });
+        inner.addView(propose);
+
+        TextView own = text(L.s("add_own"), 13, cAccent, fBodyMedium);
+        own.setPadding(0, dp(12), 0, dp(2));
+        own.setOnClickListener(v -> addCustomProfile());
+        inner.addView(own);
+
+        TextView pick = text(L.s("pick_existing"), 12, cMuted, fBody);
+        pick.setPadding(0, dp(6), 0, dp(2));
+        inner.addView(pick);
+        return card;
     }
 
     private View deviceCard(String name, String model, String kernel, String method,
