@@ -19,7 +19,6 @@ Check the exact model, firmware build and `uname -r` before running anything.
 | [honor-pad9-ghostlock](https://github.com/vexpaer/honor-pad9-ghostlock) | Pad 9 `HEY2-W09` | GhostLock | Ephemeral KernelSU late-load, no partition writes — closest sibling to this project |
 | [CVE-2026-98260](https://github.com/woshigenm/CVE-2026-98260) | MagicPad3 Pro `YLP-W00` | CVE-2026-98260 | PoC/EXP with uid-0 shell + KernelSU app |
 | [HOneClick](https://github.com/superboyyy/HOneClick) | Magic9 Pro Max `WKL-AN20/AN80` | CVE-2026-64560 / 98260 | On-device exploit generator for `6.18` KMI images |
-| [GhostLock-Honor90-REA-AN00](https://github.com/anVzdGFtb25/GhostLock-Honor90-REA-AN00) | 90 | GhostLock | (duplicate of the row above — kept because forks diverge) |
 
 ## Calibration and research
 
