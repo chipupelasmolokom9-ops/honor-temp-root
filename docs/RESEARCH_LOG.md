@@ -1,11 +1,11 @@
 # Research log: how WysseTemp was built
 
-Working notes from the HEY3-W09 session (December 2026). Everything below was
+Working notes from the HEY3-W00 session (December 2026). Everything below was
 verified on the device unless marked as a hypothesis.
 
 ## 0. Goal and constraints
 
-Honor Pad 10 `HEY3-W09`, bootloader locked, `user` build, SELinux enforcing,
+Honor Pad 10 `HEY3-W00`, bootloader locked, `user` build, SELinux enforcing,
 kernel `5.15.194-android13-8-00038-g853eb7b6b965-ab15936612` (GKI `android13-5.15`).
 Requirements: temporary root only, no partition writes, reboot wipes it, a
 KernelSU-family manager must end up working (`su` in `u:r:ksu:s0`).

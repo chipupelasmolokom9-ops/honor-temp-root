@@ -1,10 +1,10 @@
-# Known-good: HONOR Pad 10 HEY3-W09, temporary root
+# Known-good: HONOR Pad 10 HEY3-W00, temporary root
 
 Зафиксированная рабочая сборка WysseTemp (проверена 2026-12-13).
 
 ## Устройство
 
-- HONOR Pad 10, `HEY3-W09`, серийник скрыт
+- HONOR Pad 10, `HEY3-W00`, серийник скрыт
 - ядро `5.15.194-android13-8-00038-g853eb7b6b965-ab15936612`
 - загрузчик locked, разделы не пишутся
 - SELinux Enforcing
@@ -13,7 +13,7 @@
 
 | файл | SHA-256 |
 |---|---|
-| `timer` | `FF2F5F1A65333372DF3E56646E0803417CCC33044DCFE72158EB8AF58DB75767` |
+| `timer` | `BBAE3471720A986ECBD51470BD5A4E5ACF302E4FC5BA0EDDDB5C4ED353307A19` |
 
 Сборка: `clang --target=aarch64-linux-android35 -O2 -std=gnu11 -static -fno-stack-protector -fno-pic -I. -ffunction-sections -fdata-sections timer.c -o timer -Wl,--gc-sections -Wl,-s -Wl,--build-id=none -Wl,-z,norelro -pthread`
 

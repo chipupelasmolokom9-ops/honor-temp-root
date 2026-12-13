@@ -15,7 +15,7 @@ KernelSU / SukiSU-Ultra / ReSukiSU работают как LKM — модуль 
 ядро в памяти через `ksud late-load` (kallsyms + jump labels), поэтому
 vermagic/CRC/подписи не важны, а `modules_disabled` не проверяется.
 
-Проверка на HEY3-W09 (`5.15.194-android13-8-00038-g853eb7b6b965-ab15936612`):
+Проверка на HEY3-W00 (`5.15.194-android13-8-00038-g853eb7b6b965-ab15936612`):
 `./timer fake` → `late-load rc=0` → `kernelsu ... Live` в `/proc/modules` →
 `su -c id` даёт `uid=0 ... context=u:r:ksu:s0`.
 
@@ -38,7 +38,7 @@ SELinux после загрузки снова **Enforcing** — это дела
 ## Сборка
 
 ```powershell
-# 1. Собрать движок под HEY3-W09
+# 1. Собрать движок под HEY3-W00
 #    clang --target=aarch64-linux-android35 -O2 -std=gnu11 -static -fno-pic \
 #      -I engine engine/timer.c -o out/timer -pthread
 
@@ -70,7 +70,7 @@ adb shell su -c id     # uid=0 ... context=u:r:ksu:s0
 
 ## Статус
 
-- [x] `cred`/`task_struct` leak (профиль HEY3-W09: `timer_site`, `cred_low21`,
+- [x] `cred`/`task_struct` leak (профиль HEY3-W00: `timer_site`, `cred_low21`,
       `off_task_cred=0x798`, `copy_process_low21=0x1322c8`, `task_alloc=0x1200`)
 - [x] real cred zero-write → `uid=0`, `u:r:shell:s0` (`./timer`, стабильно)
 - [x] 48 читателей `exec_update_lock` → `-EINTR` у жертвы; `mprotect`-локеры

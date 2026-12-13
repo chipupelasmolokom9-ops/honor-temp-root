@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Модель | Honor Pad 10, `HEY3-W09` (`HEY3_W00`), device `HNHEY3-Q1` |
+| Модель | Honor Pad 10, `HEY3-W00` (product `HEY3-W09`), device `HNHEY3-Q1` |
 | Прошивка | `10.0.0.136C636E4R104P1`, Android 13 |
 | Патч безопасности | 2026-11-01 |
 | Ядро | `5.15.194-android13-8-00038-g853eb7b6b965-ab15936612` |
@@ -61,7 +61,7 @@ adb shell "chmod 755 /data/local/tmp/cve98260/uid0; /data/local/tmp/cve98260/uid
 ```
 [precheck] uid0: release=5.15.194-android13-8-00038-g853eb7b6b965-ab15936612 machine=aarch64 page=4096 uid=2000 euid=2000
 [precheck] tracefs: kmem=ok trace_pipe_raw=ok trigger=ok tracing_on=ok
-[precheck] verdict: profile match: Honor Pad 10 HEY3-W09 5.15.194 GKI (verified)
+[precheck] verdict: profile match: Honor Pad 10 HEY3-W00 5.15.194 GKI (verified)
 ```
 
 `--check` ничего не триггерит: только читает `uname`, `getprop`-подобные поля и проверяет доступность tracefs.

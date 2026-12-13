@@ -1,4 +1,4 @@
-# WysseTemp — temporary KernelSU root on Honor Pad 10 (HEY3-W09)
+# WysseTemp — temporary KernelSU root on Honor Pad 10 (HEY3-W00)
 
 Temporary root for a **locked-bootloader** Honor Pad 10: no partition writes, no
 boot image patching. The exploit gives a `uid=0` credential, then KernelSU /
@@ -9,7 +9,7 @@ Verified on:
 
 | | |
 |---|---|
-| Device | Honor Pad 10 `HEY3-W09` (`HNHEY3-Q1`), Android 13 / MagicOS 10 |
+| Device | Honor Pad 10 `HEY3-W00` (`HNHEY3-Q1`), Android 13 / MagicOS 10 |
 | Kernel | `5.15.194-android13-8-00038-g853eb7b6b965-ab15936612` (GKI 5.15) |
 | Bootloader | locked, `user` build |
 | Exploit | CVE-2026-98260 — UAF in `posix-cpu-timers` vs `execve` |
@@ -99,7 +99,7 @@ hit — is in [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
 ## Layout
 
-- `engine/` — vendored zjns/CVE-2026-98260 engine (MIT) with the HEY3-W09
+- `engine/` — vendored zjns/CVE-2026-98260 engine (MIT) with the HEY3-W00
   profile and 5.15 lock fixes.
 - `backup/hey3-w09-ab15936612/` — known-good binary + sources + log.
 - `wyssetemp.py` / `root.bat` — reboot/retry/verify runner.

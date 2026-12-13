@@ -1,4 +1,4 @@
-# Engine: zjns/CVE-2026-98260, adapted for Honor Pad 10 (HEY3-W09)
+# Engine: zjns/CVE-2026-98260, adapted for Honor Pad 10 (HEY3-W00)
 
 Вендоренная копия [zjns/CVE-2026-98260](https://github.com/zjns/CVE-2026-98260) (MIT,
 см. `LICENSE.zjns`, `README.zjns.md`), адаптированная под наше ядро
@@ -12,7 +12,7 @@
 
 ## Что изменено относительно upstream zjns
 
-1. **Профиль HEY3-W09** в `profiles.h` (`match = 853eb7b6b965`,
+1. **Профиль HEY3-W00** в `profiles.h` (`match = 853eb7b6b965`,
    KMI `android13-5.15`, `cred_compact = 1`, `need_sgid_euid_fix = 1`).
 2. **Читатели `exec_update_lock`** (`start_readers`/`stop_readers`, 48 процессов
    на `open("/proc/<pid>/mem")`) — на 5.15 killable-лок это `exec_update_lock`,

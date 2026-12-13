@@ -208,7 +208,7 @@ static const struct kprofile kprofiles[] = {
         .need_sgid_euid_fix = 1,
     },
     {
-        .name = "HONOR Pad 10 HEY3-W09 (5.15.194-android13)",
+        .name = "HONOR Pad 10 HEY3-W00 (5.15.194-android13)",
         .match = "853eb7b6b965",
         .kmi = "android13-5.15",
         .static_timer_site = 0xffffffc00827e288ULL,

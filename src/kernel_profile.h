@@ -123,7 +123,7 @@ static const struct cve98260_profile cve98260_profiles[] = {
     },
     {
         /*
-         * Honor Pad 10 HEY3-W09, GKI aosp_kernel-common-android13-5.15
+         * Honor Pad 10 HEY3-W00, GKI aosp_kernel-common-android13-5.15
          * branch 2025-12, build ab15936612.  Extracted from the exact CI
          * vmlinux (release string matches the device byte for byte):
          *   do_timer_create+0xa0 -> kmem_cache_alloc, ret 0x827e288
@@ -134,7 +134,7 @@ static const struct cve98260_profile cve98260_profiles[] = {
          * event IDs stay 0 so the runtime probe discovers them.
          */
         "5.15.194-android13-8-00038-g853eb7b6b965-ab15936612",
-        "Honor Pad 10 HEY3-W09 5.15.194 GKI (verified)",
+        "Honor Pad 10 HEY3-W00 5.15.194 GKI (verified)",
         1,
         0, 0, 0, 0,
         0xffffffc00827e288ULL, 0x7e288ULL,
