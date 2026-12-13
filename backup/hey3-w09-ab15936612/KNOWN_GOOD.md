@@ -13,7 +13,7 @@
 
 | файл | SHA-256 |
 |---|---|
-| `timer` | `DE4C2F19A7CACDE382F8E4A6DAA0B08E8853584228022C3E3419E4DC5B75922C` |
+| `timer` | `FF2F5F1A65333372DF3E56646E0803417CCC33044DCFE72158EB8AF58DB75767` |
 
 Сборка: `clang --target=aarch64-linux-android35 -O2 -std=gnu11 -static -fno-stack-protector -fno-pic -I. -ffunction-sections -fdata-sections timer.c -o timer -Wl,--gc-sections -Wl,-s -Wl,--build-id=none -Wl,-z,norelro -pthread`
 
