@@ -59,8 +59,10 @@ public class MainActivity extends Activity {
     private static final int REQ = 0x5754;
     private static final String DIR = "/data/local/tmp/wyssetemp";
     private static final String VERSION = "1.0";
-    private static final String CATALOG_URL =
-            "https://raw.githubusercontent.com/chipupelasmolokom9-ops/honor-temp-root/main/catalog/devices.json";
+    private static final String[] CATALOG_URLS = {
+            "https://cdn.jsdelivr.net/gh/chipupelasmolokom9-ops/honor-temp-root@main/catalog/devices.json",
+            "https://raw.githubusercontent.com/chipupelasmolokom9-ops/honor-temp-root/main/catalog/devices.json"
+    };
     private static final String API_LATEST =
             "https://api.github.com/repos/chipupelasmolokom9-ops/honor-temp-root/releases/latest";
 
@@ -310,19 +312,22 @@ public class MainActivity extends Activity {
 
         new Thread(() -> {
             String body = null;
-            try {
-                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(CATALOG_URL).openConnection();
-                c.setConnectTimeout(8000);
-                c.setReadTimeout(8000);
-                c.setRequestProperty("User-Agent", "WysseTemp");
-                if (c.getResponseCode() == 200) {
-                    BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream()));
-                    StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = r.readLine()) != null) sb.append(line);
-                    body = sb.toString();
+            for (String url : CATALOG_URLS) {
+                try {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    c.setConnectTimeout(8000);
+                    c.setReadTimeout(8000);
+                    c.setRequestProperty("User-Agent", "WysseTemp");
+                    if (c.getResponseCode() == 200) {
+                        BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream()));
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = r.readLine()) != null) sb.append(line);
+                        body = sb.toString();
+                        break;
+                    }
+                } catch (Throwable ignored) {
                 }
-            } catch (Throwable ignored) {
             }
             final String data = body;
             ui.post(() -> {
