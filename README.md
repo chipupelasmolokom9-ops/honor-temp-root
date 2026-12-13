@@ -90,12 +90,20 @@ adb shell su -c id
   all basic checks; deep anti-cheats may still detect kernel patching.
 - `ksud unload` on a late-loaded module crashes this kernel — do not use it.
 
+## How it was done
+
+A detailed research log — offsets from `vmlinux`/BTF, the `exec_update_lock`
+choice, the order-1 spray statistics, the `real_cred`-vs-`cred` trap, the
+KASLR slide ordering bug, manager late-load results and every failure mode we
+hit — is in [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
+
 ## Layout
 
 - `engine/` — vendored zjns/CVE-2026-98260 engine (MIT) with the HEY3-W09
   profile and 5.15 lock fixes.
 - `backup/hey3-w09-ab15936612/` — known-good binary + sources + log.
 - `wyssetemp.py` / `root.bat` — reboot/retry/verify runner.
+- `docs/RESEARCH_LOG.md` — how the exploit was adapted and verified, step by step.
 - `docs/MANAGER.md` — manager late-load details and confirmed matrix.
 - `.github/workflows/build-lkm.yml` — fallback GKI `hello.ko` build.
 
