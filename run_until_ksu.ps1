@@ -42,7 +42,8 @@ for ($n = 1; $n -le $Attempts; $n++) {
 
     if ($loaded) {
         Write-Output "[host] KSU_LOADED on attempt ${n}"
-        $su = Adb shell "ls /data/adb/ksu/bin/su 2>/dev/null; /data/adb/ksu/bin/su -c id 2>&1; su -c id 2>&1"
+        Start-Sleep -Seconds 2
+        $su = Adb shell "grep -i kernelsu /proc/modules; /data/adb/ksud debug version 2>&1; su -c id 2>&1"
         $su | ForEach-Object { $_ }
         break
     }
