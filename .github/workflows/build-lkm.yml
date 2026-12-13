@@ -33,7 +33,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            bc bison flex libssl-dev libelf-dev python3 zip unzip cpio rsync
+            bc bison flex libssl-dev libelf-dev python3 zip unzip cpio rsync dwarves
 
       - name: Fetch Android clang (NDK r27c = clang 18.0.3 r522817)
         run: |
@@ -58,6 +58,9 @@ jobs:
           ./scripts/config --disable LOCALVERSION_AUTO
           ./scripts/config --enable MODULES
           ./scripts/config --enable MODVERSIONS
+          ./scripts/config --disable TRIM_UNUSED_KSYMS
+          ./scripts/config --set-str UNUSED_KSYMS_WHITELIST ""
+          ./scripts/config --disable DEBUG_INFO_BTF
           make ARCH=arm64 LLVM=1 olddefconfig
 
       - name: Build Image, modules and Module.symvers
