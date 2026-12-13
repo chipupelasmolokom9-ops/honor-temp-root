@@ -612,9 +612,15 @@ public class MainActivity extends Activity {
                 }
             }
             if (loaded) {
-                append("\n== KSU_LOADED, проверяю su ==\n");
+                append("3/4 · KernelSU загружен, проверяю su…\n");
+                setProgress(95, "проверка su");
                 append(sh("su -c id") + "\n");
+                append("4/4 · Готово\n");
+                setProgress(100, "готово");
                 setStatus(L.s("done"), L.s("done_sub"), false);
+                // the manager pops up right after late-load; come back to us
+                Thread.sleep(6500);
+                sh("am start -n com.wyssetemp.app/com.wyssetemp.root.MainActivity");
                 finish(true);
             } else {
                 append(parked ? "\n! движок запарковался — нужен ребут\n"
