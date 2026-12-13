@@ -203,13 +203,14 @@ public class MainActivity extends Activity {
     private View buildUi() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setFitsSystemWindows(true);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{cBg, blend(cBg, cAccent, dark ? 0.05f : 0.06f)});
         scroll.setBackground(bg);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(34), dp(20), dp(26));
+        root.setPadding(dp(20), dp(16) + statusBarHeight(), dp(20), dp(26));
         scroll.addView(root);
 
         root.addView(buildHeader(), margins(0, 0, 0, 16));
@@ -400,6 +401,11 @@ public class MainActivity extends Activity {
         c.drawRect(0, 0, w, h, p);
         p.setShader(null);
         return out;
+    }
+
+    private int statusBarHeight() {
+        int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        return id > 0 ? getResources().getDimensionPixelSize(id) : dp(26);
     }
 
     private void addInfoRow(LinearLayout parent, String k, String v) {
