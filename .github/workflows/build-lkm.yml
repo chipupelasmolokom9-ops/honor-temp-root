@@ -63,10 +63,18 @@ jobs:
           ./scripts/config --disable DEBUG_INFO_BTF
           make ARCH=arm64 LLVM=1 olddefconfig
 
+      - name: Add swap (ThinLTO link needs more than the runner's RAM)
+        run: |
+          sudo fallocate -l 10G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+
       - name: Build Image, modules and Module.symvers
         run: |
           cd kernel
-          make ARCH=arm64 LLVM=1 -j"$(nproc)" Image modules
+          make ARCH=arm64 LLVM=1 -j4 Image modules
 
       - name: Build the canary module
         run: |
