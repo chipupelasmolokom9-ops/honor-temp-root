@@ -43,6 +43,12 @@ final class L {
             case "footer":
                 return r ? "WysseTemp 1.0 · открытый код на GitHub"
                          : "WysseTemp 1.0 · open source on GitHub";
+            case "devices": return r ? "Устройства Honor" : "Honor devices";
+            case "devices_hint": return r ? "Рабочие лоадеры для других моделей Honor — каталог обновляется с GitHub." : "Working loaders for other Honor models — catalog is fetched from GitHub.";
+            case "status_tested": return r ? "проверено" : "tested";
+            case "status_experimental": return r ? "эксперим." : "experimental";
+            case "current": return r ? "твоё устройство" : "your device";
+            case "open_loader": return r ? "Открыть лоадер →" : "Open loader →";
             case "settings": return r ? "Настройки" : "Settings";
             case "auto_update": return r ? "Проверять обновления автоматически" : "Check for updates automatically";
             case "check_now": return r ? "Проверить сейчас" : "Check now";

@@ -59,6 +59,8 @@ public class MainActivity extends Activity {
     private static final int REQ = 0x5754;
     private static final String DIR = "/data/local/tmp/wyssetemp";
     private static final String VERSION = "1.0";
+    private static final String CATALOG_URL =
+            "https://raw.githubusercontent.com/chipupelasmolokom9-ops/honor-temp-root/main/catalog/devices.json";
     private static final String API_LATEST =
             "https://api.github.com/repos/chipupelasmolokom9-ops/honor-temp-root/releases/latest";
 
@@ -193,7 +195,17 @@ public class MainActivity extends Activity {
         check.setBackground(round(cAccentSoft, 18));
         check.setStateListAnimator(null);
         check.setOnClickListener(v -> checkUpdates(true, result));
-        inner.addView(check, margins(0, 0, 0, 0, dp(46)));
+        inner.addView(check, margins(0, 0, 0, 8, dp(46)));
+
+        Button devices = new Button(this);
+        devices.setText(L.s("devices"));
+        devices.setAllCaps(false);
+        devices.setTypeface(fBodyMedium);
+        devices.setTextColor(cAccent);
+        devices.setBackground(round(cAccentSoft, 18));
+        devices.setStateListAnimator(null);
+        devices.setOnClickListener(v -> showDevices());
+        inner.addView(devices, margins(0, 0, 0, 0, dp(46)));
         card.addView(inner);
         root.addView(card);
         setContentView(sc);
@@ -266,6 +278,130 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Throwable ignored) {
         }
+    }
+
+    private void showDevices() {
+        ScrollView sc = new ScrollView(this);
+        sc.setFillViewport(true);
+        sc.setBackgroundColor(cBg);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(16) + statusBarHeight(), dp(20), dp(26));
+        sc.addView(root);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back = text("‹", 26, cAccent, fBody);
+        back.setPadding(dp(2), 0, dp(14), 0);
+        back.setOnClickListener(v -> showSettings());
+        top.addView(back);
+        top.addView(text(L.s("devices"), 22, cText, fTitle));
+        root.addView(top, margins(0, 0, 0, 6));
+
+        TextView hint = text(L.s("devices_hint"), 12, cMuted, fBody);
+        hint.setPadding(0, 0, 0, dp(12));
+        root.addView(hint);
+
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        root.addView(list);
+        setContentView(sc);
+
+        new Thread(() -> {
+            String body = null;
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(CATALOG_URL).openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                c.setRequestProperty("User-Agent", "WysseTemp");
+                if (c.getResponseCode() == 200) {
+                    BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream()));
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = r.readLine()) != null) sb.append(line);
+                    body = sb.toString();
+                }
+            } catch (Throwable ignored) {
+            }
+            final String data = body;
+            ui.post(() -> {
+                list.removeAllViews();
+                if (data == null) {
+                    list.addView(text(L.s("upd_fail"), 13, cDanger, fBody));
+                    return;
+                }
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\{[^{}]*\\}").matcher(data);
+                int count = 0;
+                while (m.find() && count < 40) {
+                    String obj = m.group();
+                    String name = field(obj, "name");
+                    String model = field(obj, "model");
+                    String dev = field(obj, "device");
+                    String kernel = field(obj, "kernel");
+                    String method = field(obj, "method");
+                    String status = field(obj, "status");
+                    String loader = field(obj, "loader");
+                    String url = field(obj, "url");
+                    if (name == null) continue;
+                    boolean current = same(Build.MODEL, model) || same(Build.DEVICE, dev);
+                    list.addView(deviceCard(name, model, kernel, method, loader, status, url, current),
+                            margins(0, 0, 0, 10));
+                    count++;
+                }
+            });
+        }).start();
+    }
+
+    private static String field(String obj, String key) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("\"" + key + "\"\\s*:\\s*\"([^\"]*)\"").matcher(obj);
+        return m.find() ? m.group(1) : null;
+    }
+
+    private static boolean same(String a, String b) {
+        if (a == null || b == null) return false;
+        return a.trim().equalsIgnoreCase(b.trim());
+    }
+
+    private View deviceCard(String name, String model, String kernel, String method,
+                            String loader, String status, String url, boolean current) {
+        LinearLayout card = card(current ? blend(cCard, cAccent, dark ? 0.16f : 0.10f) : cCard, 22);
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        inner.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.addView(inner);
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(text(name, 15, cText, fBodyMedium),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        boolean ok = "tested".equalsIgnoreCase(status);
+        TextView chip = text(ok ? L.s("status_tested") : L.s("status_experimental"),
+                10, ok ? cOk : cDanger, fBodyMedium);
+        chip.setPadding(dp(8), dp(3), dp(8), dp(3));
+        chip.setBackground(round(ok ? cAccentSoft : (dark ? 0x22FF8080 : 0x14B3261E), 10));
+        head.addView(chip);
+        inner.addView(head);
+
+        TextView sub = text((model == null ? "" : model) + (current ? " · " + L.s("current") : ""),
+                12, cAccent, fBody);
+        sub.setPadding(0, dp(3), 0, dp(2));
+        inner.addView(sub);
+
+        if (kernel != null) inner.addView(text(kernel, 11, cMuted, fBody));
+        if (method != null) inner.addView(text(method, 11, cMuted, fBody));
+        if (loader != null) inner.addView(text("Loader: " + loader, 11, cMuted, fBody));
+
+        if (url != null) {
+            TextView open = text(L.s("open_loader"), 12, cAccent, fBodyMedium);
+            open.setPadding(0, dp(8), 0, dp(2));
+            open.setOnClickListener(v -> openUrl(url));
+            inner.addView(open);
+        }
+        return card;
     }
 
     private View buildDisclaimer() {

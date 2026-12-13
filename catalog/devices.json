@@ -1,0 +1,123 @@
+[
+  {
+    "id": "wyssetemp-hey3-w00",
+    "name": "HONOR Pad 10",
+    "model": "HEY3-W00",
+    "device": "HNHEY3-Q1",
+    "kernel": "5.15.194-android13-8-00038-g853eb7b6b965-ab15936612",
+    "method": "CVE-2026-98260 + KernelSU late-load",
+    "status": "tested",
+    "loader": "WysseTemp (this repo)",
+    "url": "https://github.com/chipupelasmolokom9-ops/honor-temp-root/releases/tag/v1.0"
+  },
+  {
+    "id": "honor-pad9-hey2-w09",
+    "name": "HONOR Pad 9",
+    "model": "HEY2-W09",
+    "device": "HNHEY2-Q",
+    "kernel": "5.10.252-android12-9-ga431fb50f9a2",
+    "method": "GhostLock + KernelSU late-load",
+    "status": "tested",
+    "loader": "honor-pad9-ghostlock",
+    "url": "https://github.com/vexpaer/honor-pad9-ghostlock"
+  },
+  {
+    "id": "honor-anb-an00",
+    "name": "HONOR 80 Pro Flat",
+    "model": "ANB-AN00",
+    "device": "HNANB",
+    "kernel": "5.10.236-android12-9-gd671cf8c2b02",
+    "method": "GhostLock + KernelSU LKM",
+    "status": "tested",
+    "loader": "ANB Root",
+    "url": "https://github.com/Chuniex-0631/honor-anb-an00-root"
+  },
+  {
+    "id": "honor-90-rea-an00",
+    "name": "HONOR 90",
+    "model": "REA-AN00",
+    "device": "REA-AN00",
+    "kernel": "5.10.236-android12-9-gd1575ab10b30",
+    "method": "GhostLock + KernelSU LKM",
+    "status": "tested",
+    "loader": "GhostLock-Honor90-REA-AN00",
+    "url": "https://github.com/anVzdGFtb25/GhostLock-Honor90-REA-AN00"
+  },
+  {
+    "id": "honor-90-rea-nx9",
+    "name": "HONOR 90 (global)",
+    "model": "REA-NX9",
+    "device": "REA-NX9",
+    "kernel": "5.10.236",
+    "method": "GhostLock",
+    "status": "tested",
+    "loader": "honor90-ghostlock",
+    "url": "https://github.com/cyrrp/honor90-ghostlock"
+  },
+  {
+    "id": "honor-70-60-fne",
+    "name": "HONOR 70 / 60 / 60 Pro",
+    "model": "FNE-AN00 / LSA / TNA",
+    "device": "FNE-AN00",
+    "kernel": "5.4.289-qgki / 5.4.295-qgki",
+    "method": "GhostLock + custom KernelSU late-load",
+    "status": "tested",
+    "loader": "GhostLock-HonorFne",
+    "url": "https://github.com/MSEDGE-CORE/GhostLock-HonorFne"
+  },
+  {
+    "id": "honor-magic5-pgt",
+    "name": "HONOR Magic5",
+    "model": "PGT-AN00",
+    "device": "PGT-AN00",
+    "kernel": "5.15.180-android13-8-g1c54d617912d",
+    "method": "GhostLock -> BakaSU / KernelSU LKM",
+    "status": "tested",
+    "loader": "magic5-one-click-root",
+    "url": "https://github.com/Sakuramoe233/magic5-one-click-root"
+  },
+  {
+    "id": "honor-magic8-ldy",
+    "name": "HONOR Magic8 Pro Air",
+    "model": "LDY-AN00",
+    "device": "LDY-AN00",
+    "kernel": "MagicOS 10.0.0.113",
+    "method": "GhostLock root shell over ADB",
+    "status": "tested",
+    "loader": "honor-ldy-an00-ghostlock",
+    "url": "https://github.com/iodn/honor-ldy-an00-ghostlock"
+  },
+  {
+    "id": "honor-win2-brm",
+    "name": "HONOR Win2",
+    "model": "BRM-AN00",
+    "device": "BRM-AN00",
+    "kernel": "6.18.21-android17-5-ge186062ea75f-abogki564062290-4k",
+    "method": "CVE-2026-98260 -> BakaSU",
+    "status": "tested",
+    "loader": "CVE-2026-98260-BRM-AN00",
+    "url": "https://github.com/sganggs/CVE-2026-98260-BRM-AN00"
+  },
+  {
+    "id": "honor-magicpad3-ylp",
+    "name": "HONOR MagicPad3 Pro 13.3",
+    "model": "YLP-W00",
+    "device": "YLP-W00",
+    "kernel": "6.12.38 / 6.12.58 android16",
+    "method": "CVE-2026-98260 + KernelSU",
+    "status": "tested",
+    "loader": "CVE-2026-98260 (woshigenm)",
+    "url": "https://github.com/woshigenm/CVE-2026-98260"
+  },
+  {
+    "id": "honor-magic9-wkl",
+    "name": "HONOR Magic9 Pro Max",
+    "model": "WKL-AN20 / WKL-AN80",
+    "device": "WKL-AN20",
+    "kernel": "6.18.21-android17-5",
+    "method": "CVE-2026-64560 / 98260",
+    "status": "experimental",
+    "loader": "HOneClick",
+    "url": "https://github.com/superboyyy/HOneClick"
+  }
+]
