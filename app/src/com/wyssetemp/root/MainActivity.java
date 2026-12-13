@@ -423,9 +423,14 @@ public class MainActivity extends Activity {
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        TextView title = text("WysseTemp", 28, cText, fTitle);
+        TextView title = text("WysseTemp", 26, cText, fTitle);
         col.addView(title);
-        greet = text(greeting(), 13, cMuted, fBody);
+
+        TextView tag = text("Honor Pad temp root", 11, cAccent, fBodyMedium);
+        tag.setPadding(0, dp(2), 0, 0);
+        col.addView(tag);
+
+        greet = text(greeting(), 12, cMuted, fBody);
         greet.setPadding(0, dp(3), 0, 0);
         col.addView(greet);
         h.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
