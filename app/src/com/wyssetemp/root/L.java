@@ -43,6 +43,28 @@ final class L {
             case "footer":
                 return r ? "WysseTemp 1.0 · открытый код на GitHub"
                          : "WysseTemp 1.0 · open source on GitHub";
+            case "disc_title":
+                return r ? "Важно: прочитай перед запуском" : "Important: read before running";
+            case "accept": return r ? "Принимаю" : "I accept";
+            case "exit": return r ? "Выйти" : "Exit";
+            case "disc_text":
+                return r ? (
+                        "Приложение использует публичный эксплойт ядра (CVE-2026-98260) и загружает KernelSU в память.\n\n" +
+                        "• Только для твоего собственного устройства.\n" +
+                        "• Возможны паники ядра, внезапные перезагрузки и потеря несохранённых данных.\n" +
+                        "• Гарантия производителя может быть аннулирована. Разделы и загрузчик не изменяются, " +
+                        "но рут всё равно может быть замечен приложениями и античитами.\n" +
+                        "• Мы не несём ответственности за гарантию, данные, аккаунты, блокировки и любые другие последствия.\n\n" +
+                        "Продолжая, ты принимаешь эти условия."
+                ) : (
+                        "This app uses a public kernel exploit (CVE-2026-98260) and loads KernelSU into memory.\n\n" +
+                        "• For your own device only.\n" +
+                        "• Kernel panics, sudden reboots and loss of unsaved data are possible.\n" +
+                        "• The manufacturer warranty may be void. Partitions and the bootloader are not modified, " +
+                        "but apps and anti-cheats may still detect root.\n" +
+                        "• We are not responsible for warranty, data, accounts, bans or any other consequences.\n\n" +
+                        "By continuing you accept these terms."
+                );
             case "greet": return r ? "Мы рады видеть вас" : "Welcome";
             default: return key;
         }

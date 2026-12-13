@@ -105,9 +105,56 @@ public class MainActivity extends Activity {
         w.getDecorView().setSystemUiVisibility(
                 dark ? 0 : (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
 
+        if (!getPreferences(MODE_PRIVATE).getBoolean("accepted", false)) {
+            setContentView(buildDisclaimer());
+        } else {
+            startMain();
+        }
+    }
+
+    private void startMain() {
         setContentView(buildUi());
         Shizuku.addRequestPermissionResultListener(permListener);
         refreshShizuku();
+    }
+
+    private View buildDisclaimer() {
+        ScrollView sc = new ScrollView(this);
+        sc.setFillViewport(true);
+        sc.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{cBg, blend(cBg, cAccent, dark ? 0.05f : 0.06f)}));
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(22), dp(40), dp(22), dp(28));
+        sc.addView(root);
+
+        root.addView(text("WysseTemp", 26, cText, fTitle));
+        TextView t = text(L.s("disc_title"), 15, cAccent, fBodyMedium);
+        t.setPadding(0, dp(10), 0, dp(12));
+        root.addView(t);
+
+        TextView body = text(L.s("disc_text"), 14, cText, fBody);
+        body.setLineSpacing(dp(4), 1f);
+        root.addView(body);
+
+        Button accept = new Button(this);
+        accept.setText(L.s("accept"));
+        accept.setTextSize(16);
+        accept.setTypeface(fBodyMedium);
+        accept.setAllCaps(false);
+        accept.setTextColor(dark ? 0xFF052412 : 0xFFFFFFFF);
+        accept.setBackground(round(cAccent, 22));
+        accept.setStateListAnimator(null);
+        accept.setOnClickListener(v -> {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("accepted", true).apply();
+            startMain();
+        });
+        root.addView(accept, margins(0, 22, 0, 8, dp(56)));
+
+        Button exit = secondary(L.s("exit"), v -> finish());
+        root.addView(exit, margins(0, 0, 0, 0, dp(46)));
+        return sc;
     }
 
     private void pickColors() {
@@ -136,9 +183,9 @@ public class MainActivity extends Activity {
 
     private void loadFonts() {
         try {
-            fBody = tf("fonts/GolosText.ttf", 400);
-            fBodyMedium = tf("fonts/GolosText.ttf", 500);
-            fTitle = tf("fonts/Manrope.ttf", 700);
+            fBody = tf("fonts/Onest.ttf", 400);
+            fBodyMedium = tf("fonts/Onest.ttf", 600);
+            fTitle = tf("fonts/Unbounded.ttf", 600);
         } catch (Throwable t) {
             fBody = Typeface.DEFAULT;
             fBodyMedium = Typeface.DEFAULT_BOLD;
