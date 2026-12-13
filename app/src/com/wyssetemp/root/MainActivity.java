@@ -362,6 +362,7 @@ public class MainActivity extends Activity {
                     count++;
                 }
                 if (!matched) list.addView(notFoundCard(), 0);
+                list.addView(listFooter());
             });
         }).start();
     }
@@ -425,6 +426,32 @@ public class MainActivity extends Activity {
             list.addView(deviceCard(n, L.s("own_profile"), k, "", null,
                     "experimental", u, true), margins(0, 0, 0, 10));
         }
+    }
+
+    private View listFooter() {
+        LinearLayout card = card(cCard, 22);
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        inner.setPadding(dp(16), dp(12), dp(16), dp(12));
+        card.addView(inner);
+
+        TextView add = text(L.s("add_own"), 13, cAccent, fBodyMedium);
+        add.setPadding(0, dp(6), 0, dp(8));
+        add.setOnClickListener(v -> addCustomProfile());
+        inner.addView(add);
+
+        TextView propose = text(L.s("propose"), 13, cAccent, fBodyMedium);
+        propose.setPadding(0, dp(2), 0, dp(6));
+        propose.setOnClickListener(v -> {
+            String title = "Add device: " + Build.MODEL + " (" + Build.DEVICE + ")";
+            String body = "Device: " + Build.MODEL + "\nCodename: " + Build.DEVICE
+                    + "\nKernel: " + System.getProperty("os.version", "?")
+                    + "\nAndroid: " + Build.VERSION.RELEASE + "\n\nLoader / notes:\n";
+            openUrl("https://github.com/chipupelasmolokom9-ops/honor-temp-root/issues/new?title="
+                    + Uri.encode(title) + "&body=" + Uri.encode(body));
+        });
+        inner.addView(propose);
+        return card;
     }
 
     private View notFoundCard() {
