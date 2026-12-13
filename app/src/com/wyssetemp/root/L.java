@@ -1,0 +1,62 @@
+package com.wyssetemp.root;
+
+import java.util.Locale;
+
+/** Tiny two-language table: Russian for ru/uk/be/kk, English otherwise. */
+final class L {
+
+    static boolean ru() {
+        String lang = Locale.getDefault().getLanguage();
+        return "ru".equals(lang) || "uk".equals(lang) || "be".equals(lang) || "kk".equals(lang);
+    }
+
+    static String s(String key) {
+        boolean r = ru();
+        switch (key) {
+            case "checking": return r ? "Проверка Shizuku…" : "Checking Shizuku…";
+            case "sh_off": return r ? "Shizuku не запущен" : "Shizuku is not running";
+            case "sh_off_sub": return r ? "Запусти Shizuku и вернись сюда" : "Start Shizuku and come back";
+            case "sh_ok": return r ? "Shizuku готов" : "Shizuku is ready";
+            case "sh_ok_sub": return r ? "Можно запускать" : "Ready to go";
+            case "sh_ok_sub2": return r ? "Движок пойдёт через shell" : "Engine runs through the shell";
+            case "sh_denied": return r ? "Нет доступа Shizuku" : "Shizuku access denied";
+            case "sh_denied_sub": return r ? "Разреши доступ в Shizuku" : "Allow access inside Shizuku";
+            case "sh_need": return r ? "Нужен доступ Shizuku" : "Shizuku access needed";
+            case "sh_asking": return r ? "Запрашиваю разрешение…" : "Requesting permission…";
+            case "sh_unavail": return r ? "Shizuku недоступен" : "Shizuku unavailable";
+            case "device": return r ? "Устройство" : "Device";
+            case "kernel": return r ? "Ядро" : "Kernel";
+            case "manager": return r ? "Менеджер" : "Manager";
+            case "get_root": return r ? "Получить рут" : "Get root";
+            case "working": return r ? "Работаю…" : "Working…";
+            case "working_sub": return r ? "Обычно 1–3 минуты" : "Usually 1–3 minutes";
+            case "done": return r ? "Готово: рут работает" : "Done: root is live";
+            case "done_sub": return r ? "su в u:r:ksu:s0" : "su in u:r:ksu:s0";
+            case "fail": return r ? "Не вышло" : "Failed";
+            case "fail_sub": return r ? "Нужен ребут и ещё попытка" : "Reboot and try again";
+            case "see_log": return r ? "Смотри лог" : "See the log";
+            case "error": return r ? "Ошибка" : "Error";
+            case "log": return r ? "Лог" : "Log";
+            case "clear": return r ? "очистить" : "clear";
+            case "placeholder":
+                return r ? "пока пусто — нажми «Получить рут»" : "empty — press “Get root”";
+            case "footer":
+                return r ? "WysseTemp 1.0 · открытый код на GitHub"
+                         : "WysseTemp 1.0 · open source on GitHub";
+            case "greet": return r ? "Мы рады видеть вас" : "Welcome";
+            default: return key;
+        }
+    }
+
+    static String[] greetingTails() {
+        return ru() ? new String[]{"", ", мистер", ", мисс"}
+                    : new String[]{"", ", mister", ", miss"};
+    }
+
+    static String[] managers() {
+        return new String[]{
+                ru() ? "Авто (рекомендуется)" : "Auto (recommended)",
+                "KernelSU", "ReSukiSU", "SukiSU-Ultra", "KernelSU-Next"
+        };
+    }
+}

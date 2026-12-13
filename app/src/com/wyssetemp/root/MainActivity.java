@@ -53,9 +53,7 @@ public class MainActivity extends Activity {
     private static final int REQ = 0x5754;
     private static final String DIR = "/data/local/tmp/wyssetemp";
 
-    private static final String[] NAMES = {
-            "Авто (рекомендуется)", "KernelSU", "ReSukiSU", "SukiSU-Ultra", "KernelSU-Next"
-    };
+    private static final String[] NAMES = L.managers();
     private static final String[] PKGS = {
             "", "me.weishu.kernelsu", "com.resukisu.resukisu",
             "com.sukisu.ultra", "com.rifsxd.ksunext"
@@ -68,7 +66,7 @@ public class MainActivity extends Activity {
     private int cBg, cCard, cAccent, cAccentSoft, cText, cMuted, cLine, cDanger, cOk;
     private Typeface fBody, fBodyMedium, fTitle;
 
-    private TextView statusTitle, statusSub, logView;
+    private TextView statusTitle, statusSub, logView, greet;
     private Spinner spinner;
     private Button runBtn, pushBtn;
     private ValueAnimator pulse;
@@ -78,11 +76,11 @@ public class MainActivity extends Activity {
             (code, result) -> {
                 if (code != REQ) return;
                 if (result == PackageManager.PERMISSION_GRANTED) {
-                    setStatus("Shizuku готов", "Можно запускать", false);
+                    setStatus(L.s("sh_ok"), L.s("sh_ok_sub"), false);
                     runBtn.setEnabled(true);
                     if (pushBtn != null) pushBtn.setEnabled(true);
                 } else {
-                    setStatus("Нет доступа Shizuku", "Разреши доступ в Shizuku", true);
+                    setStatus(L.s("sh_denied"), L.s("sh_denied_sub"), true);
                     runBtn.setEnabled(false);
                     if (pushBtn != null) pushBtn.setEnabled(false);
                 }
@@ -171,7 +169,7 @@ public class MainActivity extends Activity {
         root.addView(buildManagerCard(), margins(0, 0, 0, 14));
 
         runBtn = new Button(this);
-        runBtn.setText("Получить рут");
+        runBtn.setText(L.s("get_root"));
         runBtn.setTextSize(16);
         runBtn.setTypeface(fBodyMedium);
         runBtn.setTextColor(dark ? 0xFF052412 : 0xFFFFFFFF);
@@ -188,7 +186,7 @@ public class MainActivity extends Activity {
 
         root.addView(buildLogCard(), margins(0, 0, 0, 0));
 
-        TextView footer = text("WysseTemp 1.0 · открытый код на GitHub", 11, cMuted, fBody);
+        TextView footer = text(L.s("footer"), 11, cMuted, fBody);
         footer.setPadding(0, dp(14), 0, 0);
         footer.setOnClickListener(v -> {
             try {
@@ -224,9 +222,14 @@ public class MainActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         TextView title = text("WysseTemp", 28, cText, fTitle);
         col.addView(title);
-        TextView chip = text("Shizuku · KernelSU", 12, cMuted, fBody);
-        chip.setPadding(0, dp(2), 0, 0);
-        col.addView(chip);
+        greet = text(greeting(), 13, cMuted, fBody);
+        greet.setPadding(0, dp(3), 0, 0);
+        greet.setOnClickListener(v -> {
+            int g = (getPreferences(MODE_PRIVATE).getInt("gender", 0) + 1) % 3;
+            getPreferences(MODE_PRIVATE).edit().putInt("gender", g).apply();
+            greet.setText(greeting());
+        });
+        col.addView(greet);
         h.addView(col);
         return h;
     }
@@ -246,7 +249,7 @@ public class MainActivity extends Activity {
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        statusTitle = text("Проверка Shizuku…", 17, cText, fBodyMedium);
+        statusTitle = text(L.s("checking"), 17, cText, fBodyMedium);
         statusSub = text("", 12, cMuted, fBody);
         statusSub.setPadding(0, dp(3), 0, 0);
         col.addView(statusTitle);
@@ -262,8 +265,8 @@ public class MainActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(18), dp(6), dp(18), dp(6));
         card.addView(col);
-        addInfoRow(col, "Устройство", safe(Build.MODEL) + " · " + safe(Build.DEVICE));
-        addInfoRow(col, "Ядро", System.getProperty("os.version", "?"));
+        addInfoRow(col, L.s("device"), safe(Build.MODEL) + " · " + safe(Build.DEVICE));
+        addInfoRow(col, L.s("kernel"), System.getProperty("os.version", "?"));
         addInfoRow(col, "Android", Build.VERSION.RELEASE + " · "
                 + (Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "?"));
         return card;
@@ -274,7 +277,7 @@ public class MainActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(14), dp(18), dp(14));
 
-        TextView title = text("Менеджер", 13, cMuted, fBody);
+        TextView title = text(L.s("manager"), 13, cMuted, fBody);
         card.addView(title);
 
         spinner = new Spinner(this);
@@ -294,21 +297,28 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(text("Лог", 14, cText, fBodyMedium),
+        head.addView(text(L.s("log"), 14, cText, fBodyMedium),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView clear = text("очистить", 12, cAccent, fBodyMedium);
+        TextView clear = text(L.s("clear"), 12, cAccent, fBodyMedium);
         clear.setPadding(dp(8), dp(6), dp(2), dp(6));
         clear.setOnClickListener(v -> logView.setText(""));
         head.addView(clear);
         card.addView(head);
 
         logView = text("", 11, cMuted, Typeface.MONOSPACE);
-        logView.setHint("пока пусто — нажми «Получить рут»");
+        logView.setHint(L.s("placeholder"));
         ScrollView ls = new ScrollView(this);
         ls.addView(logView);
         card.addView(ls, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(170)));
         return card;
+    }
+
+    /** Greeting; tap to cycle "no title / мистер / мисс" (stored locally). */
+    private String greeting() {
+        int g = getPreferences(MODE_PRIVATE).getInt("gender", 0);
+        String[] tail = L.greetingTails();
+        return L.s("greet") + tail[Math.max(0, Math.min(2, g))];
     }
 
     /** Duotone the photo into the app palette so it matches the green theme. */
@@ -433,21 +443,21 @@ public class MainActivity extends Activity {
     private void refreshShizuku() {
         try {
             if (!Shizuku.pingBinder()) {
-                setStatus("Shizuku не запущен", "Запусти Shizuku и вернись сюда", true);
+                setStatus(L.s("sh_off"), L.s("sh_off_sub"), true);
                 runBtn.setEnabled(false);
                 if (pushBtn != null) pushBtn.setEnabled(false);
                 return;
             }
             if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
-                setStatus("Shizuku готов", "Движок пойдёт через shell", false);
+                setStatus(L.s("sh_ok"), L.s("sh_ok_sub2"), false);
                 runBtn.setEnabled(true);
                 if (pushBtn != null) pushBtn.setEnabled(true);
             } else {
-                setStatus("Нужен доступ Shizuku", "Запрашиваю разрешение…", false);
+                setStatus(L.s("sh_need"), L.s("sh_asking"), false);
                 Shizuku.requestPermission(REQ);
             }
         } catch (Throwable t) {
-            setStatus("Shizuku недоступен", String.valueOf(t.getMessage()), true);
+            setStatus(L.s("sh_unavail"), String.valueOf(t.getMessage()), true);
             runBtn.setEnabled(false);
             if (pushBtn != null) pushBtn.setEnabled(false);
         }
@@ -493,7 +503,7 @@ public class MainActivity extends Activity {
         }
         busy = true;
         runBtn.setEnabled(false);
-        setStatus("Работаю…", "Обычно 1–3 минуты", false);
+        setStatus(L.s("working"), L.s("working_sub"), false);
         startPulse();
         final String pkg = PKGS[Math.max(0, spinner.getSelectedItemPosition())];
         new Thread(() -> runExploit(pkg)).start();
@@ -564,17 +574,17 @@ public class MainActivity extends Activity {
             if (loaded) {
                 append("\n== KSU_LOADED, проверяю su ==\n");
                 append(sh("su -c id") + "\n");
-                setStatus("Готово: рут работает", "su в u:r:ksu:s0", false);
+                setStatus(L.s("done"), L.s("done_sub"), false);
                 finish(true);
             } else {
                 append(parked ? "\n! движок запарковался — нужен ребут\n"
                               : "\n! вердикта нет за 15 минут\n");
-                setStatus("Не вышло", parked ? "Нужен ребут и ещё попытка" : "Смотри лог", true);
+                setStatus(L.s("fail"), parked ? L.s("fail_sub") : L.s("see_log"), true);
                 finish(false);
             }
         } catch (Throwable t) {
             append("Ошибка: " + t + "\n");
-            setStatus("Ошибка", String.valueOf(t.getMessage()), true);
+            setStatus(L.s("error"), String.valueOf(t.getMessage()), true);
             finish(false);
         }
     }
