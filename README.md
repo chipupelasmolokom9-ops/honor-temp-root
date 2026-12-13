@@ -106,7 +106,6 @@ hit — is in [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 - `docs/RESEARCH_LOG.md` — how the exploit was adapted and verified, step by step.
 - `docs/MANAGER.md` — manager late-load details and confirmed matrix.
 - `docs/ECOSYSTEM.md` — public temporary-root projects, other CVEs and managers.
-- `.github/workflows/build-lkm.yml` — fallback GKI `hello.ko` build.
 
 ## Legal
 
