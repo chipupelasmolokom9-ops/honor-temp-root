@@ -393,9 +393,7 @@ public class MainActivity extends Activity {
         name.setHint(L.s("cp_name"));
         final EditText kernel = new EditText(this);
         kernel.setHint(L.s("cp_kernel"));
-        final EditText url = new EditText(this);
-        url.setHint("https://github.com/...");
-        box.addView(name); box.addView(kernel); box.addView(url);
+        box.addView(name); box.addView(kernel);
 
         new AlertDialog.Builder(this)
                 .setTitle(L.s("add_own"))
@@ -403,10 +401,9 @@ public class MainActivity extends Activity {
                 .setPositiveButton(L.s("save"), (d, w) -> {
                     String n = name.getText().toString().trim();
                     String k = kernel.getText().toString().trim();
-                    String u = url.getText().toString().trim();
                     if (n.isEmpty()) return;
                     String cur = getPreferences(MODE_PRIVATE).getString("custom", "");
-                    cur = (cur.isEmpty() ? "" : cur + "\n") + n + "|" + k + "|" + u;
+                    cur = (cur.isEmpty() ? "" : cur + "\n") + n + "|" + k;
                     getPreferences(MODE_PRIVATE).edit().putString("custom", cur).apply();
                     showDevices();
                 })
