@@ -38,6 +38,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -70,7 +71,10 @@ public class MainActivity extends Activity {
     private Spinner spinner;
     private Button runBtn, pushBtn;
     private ValueAnimator pulse;
-    private View statusCard, dot;
+    private View statusCard, dot, managerCard;
+    private ProgressBar bar;
+    private long startedAt;
+    private int progressPct;
 
     private final Shizuku.OnRequestPermissionResultListener permListener =
             (code, result) -> {
@@ -166,7 +170,8 @@ public class MainActivity extends Activity {
         statusCard.setOnClickListener(v -> refreshShizuku());
         root.addView(statusCard, margins(0, 0, 0, 14));
         root.addView(buildInfoCard(), margins(0, 0, 0, 14));
-        root.addView(buildManagerCard(), margins(0, 0, 0, 14));
+        managerCard = buildManagerCard();
+        root.addView(managerCard, margins(0, 0, 0, 14));
 
         runBtn = new Button(this);
         runBtn.setText(L.s("get_root"));
@@ -224,11 +229,6 @@ public class MainActivity extends Activity {
         col.addView(title);
         greet = text(greeting(), 13, cMuted, fBody);
         greet.setPadding(0, dp(3), 0, 0);
-        greet.setOnClickListener(v -> {
-            int g = (getPreferences(MODE_PRIVATE).getInt("gender", 0) + 1) % 3;
-            getPreferences(MODE_PRIVATE).edit().putInt("gender", g).apply();
-            greet.setText(greeting());
-        });
         col.addView(greet);
         h.addView(col);
         return h;
@@ -254,6 +254,16 @@ public class MainActivity extends Activity {
         statusSub.setPadding(0, dp(3), 0, 0);
         col.addView(statusTitle);
         col.addView(statusSub);
+        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgress(0);
+        bar.setVisibility(View.GONE);
+        bar.setProgressTintList(ColorStateList.valueOf(cAccent));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(cLine));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(6));
+        blp.setMargins(0, dp(10), 0, 0);
+        col.addView(bar, blp);
         st.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(st);
         return card;
@@ -314,11 +324,8 @@ public class MainActivity extends Activity {
         return card;
     }
 
-    /** Greeting; tap to cycle "no title / мистер / мисс" (stored locally). */
     private String greeting() {
-        int g = getPreferences(MODE_PRIVATE).getInt("gender", 0);
-        String[] tail = L.greetingTails();
-        return L.s("greet") + tail[Math.max(0, Math.min(2, g))];
+        return L.s("greet");
     }
 
     /** Duotone the photo into the app palette so it matches the green theme. */
@@ -536,19 +543,47 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void setProgress(int p, String label) {
+        progressPct = Math.max(progressPct, Math.min(100, p));
+        long elapsed = Math.max(1, (System.currentTimeMillis() - startedAt) / 1000);
+        long left = progressPct > 3
+                ? Math.max(3, (long) (elapsed * (100.0 - progressPct) / progressPct))
+                : 90;
+        final int pp = progressPct;
+        final long l = left;
+        ui.post(() -> {
+            if (bar != null) {
+                bar.setVisibility(View.VISIBLE);
+                bar.setProgress(pp);
+            }
+            statusSub.setText(pp + "% · ~" + l + " с" + (label == null ? "" : " · " + label));
+        });
+    }
+
     private void runExploit(String pkg) {
         try {
+            startedAt = System.currentTimeMillis();
+            progressPct = 0;
+            ui.post(() -> {
+                logView.setText("");
+                runBtn.setVisibility(View.GONE);
+                if (managerCard != null) managerCard.setVisibility(View.GONE);
+            });
+            append("1/4 · Загружаю движок…\n");
+            setProgress(4, "старт");
             if (!pushEngine()) {
-                append("! не удалось загрузить движок\n");
+                append("✗ движок не загрузился\n");
                 finish(false);
                 return;
             }
+            append("✓ движок на месте\n");
+            setProgress(15, "движок загружен");
 
             String env = pkg.isEmpty() ? "" : "WYSSE_MANAGER_PKG='" + pkg + "' ";
             String run = "cd " + DIR + " && rm -f app.log && "
                     + "(" + env + "/system/bin/setsid ./timer fake > app.log 2>&1 </dev/null &) && "
                     + "echo STARTED";
-            append("== запуск: " + (pkg.isEmpty() ? "авто" : pkg) + " ==\n");
+            append("2/4 · Эксплойт (" + (pkg.isEmpty() ? "авто" : pkg) + ")…\n");
             String startOut = sh(run);
             append(startOut.trim() + "\n");
             if (!startOut.contains("STARTED")) {
@@ -567,6 +602,11 @@ public class MainActivity extends Activity {
                 if (all.length() > seen) {
                     append(all.substring(seen));
                     seen = all.length();
+                    if (all.contains("hit=1")) setProgress(35, "страница захвачена");
+                    if (all.contains("panic_on_warn")) setProgress(48, "SELinux снят");
+                    if (all.contains("fake cred A=")) setProgress(62, "fake cred готов");
+                    if (all.contains("forking worker") || all.contains("late-load"))
+                        setProgress(82, "подключаю менеджер");
                     if (all.contains("KSU_LOADED")) { loaded = true; break; }
                     if (all.contains("parking without reap")) { parked = true; break; }
                 }
@@ -592,7 +632,12 @@ public class MainActivity extends Activity {
     private void finish(boolean ok) {
         busy = false;
         stopPulse();
-        ui.post(() -> runBtn.setEnabled(true));
+        ui.post(() -> {
+            runBtn.setVisibility(View.VISIBLE);
+            runBtn.setEnabled(true);
+            if (managerCard != null) managerCard.setVisibility(View.VISIBLE);
+            if (bar != null) bar.setVisibility(View.GONE);
+        });
     }
 
     private String sh(String cmd) {
