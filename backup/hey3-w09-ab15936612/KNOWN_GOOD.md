@@ -4,7 +4,7 @@
 
 ## Устройство
 
-- HONOR Pad 10, `HEY3-W09`, серийник `ARMVUN5815H00032`
+- HONOR Pad 10, `HEY3-W09`, серийник скрыт
 - ядро `5.15.194-android13-8-00038-g853eb7b6b965-ab15936612`
 - загрузчик locked, разделы не пишутся
 - SELinux Enforcing

@@ -1,103 +1,110 @@
-# HEY3-W09 temporary root (CVE-2026-98260)
+# WysseTemp — temporary KernelSU root on Honor Pad 10 (HEY3-W09)
 
-Временный `uid=0` на **Honor Pad 10 (HEY3-W09)** без разблокировки загрузчика и без записи в разделы. Всё живёт в RAM: перезагрузка возвращает устройство в исходное состояние.
+Temporary root for a **locked-bootloader** Honor Pad 10: no partition writes, no
+boot image patching. The exploit gives a `uid=0` credential, then KernelSU /
+ReSukiSU is loaded **in memory** through the manager's own `libksud.so late-load`.
+Reboot removes everything.
+
+Verified on:
 
 | | |
 |---|---|
-| Устройство | Honor Pad 10 HEY3-W09 (`HNHEY3-Q1`), Android 13, MagicOS `10.0.0.136C636E4R104P1` |
-| Ядро | `5.15.194-android13-8-00038-g853eb7b6b965-ab15936612` (GKI, `user`, SELinux enforcing) |
-| Уязвимость | CVE-2026-98260 — use-after-free в `posix-cpu-timers` при неудачном `execve` |
-| Результат | `uid=0` в ADB-шелле, SELinux-контекст `u:r:shell:s0` |
-| Загрузчик | остаётся заблокированным, разделы не изменяются |
-| Время | ~1–2 с на попытку, обычно срабатывает с первой |
+| Device | Honor Pad 10 `HEY3-W09` (`HNHEY3-Q1`), Android 13 / MagicOS 10 |
+| Kernel | `5.15.194-android13-8-00038-g853eb7b6b965-ab15936612` (GKI 5.15) |
+| Bootloader | locked, `user` build |
+| Exploit | CVE-2026-98260 — UAF in `posix-cpu-timers` vs `execve` |
+| Result | `su -c id` → `uid=0(root) ... context=u:r:ksu:s0` |
+| Managers | KernelSU v3.3.2 (uapi 7), ReSukiSU v4.2.0-rc3 (uapi 4) |
+| Lifetime | until reboot |
 
-## Статус
+## Quick start
 
-- ✅ plant `cred->uid` → `uid=0` (проверено на устройстве 2026-12-13)
-- ✅ `selinux_state.enforcing = 0` через zero-write (`./uid0 seltest`)
-- 🚧 fake cred → `euid=0`, полный набор capabilities, `sid=kernel` (стадия `caps`)
-- 🚧 late-load KernelSU / SukiSU / ReSukiSU в режиме **`WysseTemp`** — см. [docs/MANAGER.md](docs/MANAGER.md)
-
-## Что это даёт и чего не даёт
-
-Даёт: процесс с `uid=0`, `gid=0`, полными supplementary-группами, `setuid(0)` работает, можно читать/писать то, что разрешено домену `shell` (в частности tracefs, `/proc/<pid>/mem` своих процессов, `/data/local/tmp`).
-
-Не даёт: `CAP_SYS_MODULE`/`CAP_SYS_ADMIN` в bounding set, kernel-домен, обход SELinux. Поэтому Magisk/KernelSU «из коробки» не заведутся — для них нужен отдельный примитив kernel R/W (см. roadmap). Постоянного рута нет by design.
-
-## Требования
-
-- Honor Pad 10 HEY3-W09 с указанной (или байт-в-байт совпадающей) сборкой ядра. На другой сборке нужен свой профиль — см. [docs/DEVICE.md](docs/DEVICE.md).
-- Включённая отладка по USB, `adb shell` работает (uid 2000, домен `shell`).
-- Android NDK r25+ (проверено на r27c) для сборки.
-- Python 3 + `pyelftools` для пост-обработки ELF (`pip install pyelftools`).
-
-## Сборка
+Requirements: platform-tools (`adb`), USB debugging, the manager APK of your
+choice installed (KernelSU, SukiSU-Ultra, ReSukiSU — the runner picks the first
+`libksud.so` it finds).
 
 ```powershell
-# Windows
-$env:ANDROID_NDK_HOME = "C:\android-ndk-r27c"
-.\build.ps1
+# one-command runner: reboot -> exploit -> late-load -> verify su
+python wyssetemp\wyssetemp.py
 ```
 
-```bash
-# Linux / macOS / MSYS
-export ANDROID_NDK_HOME=~/android-ndk-r27c
-./build.sh
+or double-click `wyssetemp\root.bat`.
+
+Options:
+
+```text
+--attempts N    boots to try (default 8; the exploit is a per-boot lottery)
+--no-reboot     reuse the current boot
+--real          only the uid-0 shell stage, skip KernelSU
+--adb PATH      explicit adb.exe
 ```
 
-На выходе `out/uid0` — статический arm64-бинарник. Скрипт сборки сам вызывает `scripts/patch_tls.py`: bionic отказывается запускать статический бинарник, у которого `PT_TLS p_align < 64`, поэтому `p_align` принудительно ставится в `0x40`. **Патч обязателен после каждой пересборки.**
+Manual path:
 
-## Запуск
-
-```powershell
-.\scripts\deploy.ps1              # прогнать эксплойт, дождаться вердикта
-.\scripts\deploy.ps1 -Arg shell   # прогнать и открыть uid=0 шелл
-.\scripts\deploy.ps1 -Arg --check # только проверка профиля/tracefs, без триггера
+```sh
+adb push backup/hey3-w09-ab15936612/timer /data/local/tmp/wyssetemp/timer
+adb shell "chmod 755 /data/local/tmp/wyssetemp/timer"
+adb shell "cd /data/local/tmp/wyssetemp && setsid ./timer fake > fake.log 2>&1 </dev/null &"
+adb shell "cat /data/local/tmp/wyssetemp/fake.log | tail -20"
 ```
 
-Вручную:
+Success in the log:
 
-```bash
-adb push out/uid0 /data/local/tmp/cve98260/uid0
-adb shell "chmod 755 /data/local/tmp/cve98260/uid0; cd /data/local/tmp/cve98260 && ./uid0"
+```text
+[fake] child uid=0 euid=0; forking worker
+[ksu] ksud=.../lib/arm64/libksud.so version=ksud 4.2.0-rc3 (uapi: 4)
+[ksu] late-load rc=0
+KSU_LOADED
 ```
 
-Успешный прогон выглядит так (полный лог — [logs/2026-12-13-success.log](logs/2026-12-13-success.log)):
-
-```
-[base] round=0 made=2048 best=0xffffff7f80000000 count=2021
-[base] timer_site=0xffffffdd5407e288 slide=0x1d4be00000
-[cred] attempt=0 child=8605 R=0xffffff8006b2dcc0 site=0xffffffdd53f8a6dc
-[+] plant1 V=0xffffff801553a528 pfn=0x9553a slab_own=31/32
-[+] plant1 spray open on kill after 175ms
-[+] plant1 zombie code=2 status=9 after 178ms
-[+] plant1 free_seen=1 hit=1
-[+] plant1 reaped status=0x9
-[child] woke uid=0 euid=2000
-[child] setuid(0)=0 errno=0 resuid=0/0/2000
-uid=0(root) gid=0(root) ... context=u:r:shell:s0
-u:r:shell:s0 ROOT_SHELL_OK
+```sh
+adb shell su -c id
+# uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0
 ```
 
-Каждый запуск — новый прогон эксплойта; шелл живёт только в рамках процесса.
+## How it works (short)
 
-## Если не сработало
+1. `signal->exec_update_lock` is held by 48 POSIX-timer readers; the victim's
+   `execve` fails with `-EINTR` after `release_task()` already freed the task —
+   a use-after-free window.
+2. A page spray reclaims the freed order-1 page; a stale timer node is planted
+   so `rb_erase()` writes a pointer (`rb_parent`) of our choosing.
+3. `fake` mode points `task->cred` at a forged `cred` (full caps, `sid=kernel`,
+   uid/euid 0) — `getuid()` in the child confirms the write.
+4. SELinux is switched to permissive in memory only, `panic_on_warn` cleared,
+   then the manager's `libksud.so late-load --kmi android13-5.15` patches the
+   kernel in memory and loads the LKM. The manager then reports **Working**.
+5. The engine parks (holds the fake cred page). One exploit run per boot:
+   a reboot is the only clean reset.
 
-- `hit=0` — страница `k_itimer` была занята чужим аллокатором до старта спрея. Перезапустить (спрей включается по сигналу киллера, за ~3 мс до появления зомби).
-- `PARKED=1` — зомби удержан, `exec_update_lock` не отпущен; повторный прогон в этой загрузке бессмысленен, **нужен `adb reboot`**.
-- Ошибка `no matching kernel profile` / `precheck` не проходит — ядро не совпадает с профилем.
+## Limits
 
-## Документация
+- One attempt per boot: after a failed run the process must stay parked.
+  Killing it can make `init` reuse a stale timer node and panic the kernel.
+- Root is temporary and appears only after boot; modules that require boot-time
+  hooks (Zygisk, Shamiko) cannot attach to the already-running zygote. A
+  `stop; start` framework restart can inject Zygisk Next, but on this device it
+  once ended in a full reboot (parked exploit + zygote restart).
+- No kernel-level hiding (SUSFS needs a custom kernel): anti-cheat/banking
+  detection cannot be guaranteed. `Wild Detector` (Native Detector base) passes
+  all basic checks; deep anti-cheats may still detect kernel patching.
+- `ksud unload` on a late-loaded module crashes this kernel — do not use it.
 
-- [docs/WRITEUP.md](docs/WRITEUP.md) — как устроен эксплойт и что пришлось адаптировать под 5.15.
-- [docs/DEVICE.md](docs/DEVICE.md) — реквизиты устройства, профиль ядра, как снять профиль для другой сборки.
-- [docs/ROADMAP.md](docs/ROADMAP.md) — kernel R/W и поддержка менеджеров рута.
-- [docs/MANAGER.md](docs/MANAGER.md) — сборка LKM через GitHub Actions и late-load KernelSU.
+## Layout
 
-## Благодарности
+- `engine/` — vendored zjns/CVE-2026-98260 engine (MIT) with the HEY3-W09
+  profile and 5.15 lock fixes.
+- `backup/hey3-w09-ab15936612/` — known-good binary + sources + log.
+- `wyssetemp.py` / `root.bat` — reboot/retry/verify runner.
+- `docs/MANAGER.md` — manager late-load details and confirmed matrix.
+- `.github/workflows/build-lkm.yml` — fallback GKI `hello.ko` build.
 
-Эксплойт-примитив и исходный проект: **CVE-2026-98260** by [woshigenm](https://github.com/) (MIT). Профиль ядра посчитан по публичному GKI-артефакту `ab15936612`, ядро AOSP — GPL-2.0.
+## Legal
 
-## Лицензия
+For research and your own device only. The exploit may panic or reboot the
+device; there is no warranty. Do not use it on devices you do not own.
 
-MIT — см. [LICENSE](LICENSE) и [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Credits
+
+- zjns — original CVE-2026-98260 engine (MIT), see `engine/LICENSE.zjns`.
+- KernelSU / ReSukiSU — userspace late-load support.
