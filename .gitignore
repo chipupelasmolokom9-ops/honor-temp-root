@@ -16,3 +16,5 @@ run.log
 /logs/
 wyssetest.zip
 modules/*/out/
+app/out/
+app/*.png
