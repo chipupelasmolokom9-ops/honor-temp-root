@@ -1,0 +1,6 @@
+id=wyssetemp_edge
+name=WysseTemp Edge (safe UI/game tweaks)
+version=1.0
+versionCode=1
+author=wyssetemp
+description=Conservative, fully reversible UI/game tweaks: faster animations, latch_unsignaled frame pacing, read-ahead 256K. No /system overlay, no kernel patches.
