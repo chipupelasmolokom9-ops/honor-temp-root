@@ -4,6 +4,9 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.widget.EditText;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.pm.PackageManager;
@@ -39,6 +42,7 @@ import android.view.Window;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
+import android.widget.Toast;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -385,6 +389,21 @@ public class MainActivity extends Activity {
         return a.trim().equalsIgnoreCase(b.trim());
     }
 
+    private void copyDeviceInfo() {
+        String info = "Device: " + Build.MODEL + "\n"
+                + "Codename: " + Build.DEVICE + "\n"
+                + "Kernel: " + System.getProperty("os.version", "?") + "\n"
+                + "Android: " + Build.VERSION.RELEASE + "\n"
+                + "ABI: " + (Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "?");
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(ClipData.newPlainText("WysseTemp device", info));
+            Toast.makeText(this, L.s("copied"), Toast.LENGTH_SHORT).show();
+        } catch (Throwable t) {
+            Toast.makeText(this, String.valueOf(t), Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void addCustomProfile() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -437,17 +456,10 @@ public class MainActivity extends Activity {
         add.setOnClickListener(v -> addCustomProfile());
         inner.addView(add);
 
-        TextView propose = text(L.s("propose"), 13, cAccent, fBodyMedium);
-        propose.setPadding(0, dp(2), 0, dp(6));
-        propose.setOnClickListener(v -> {
-            String title = "Add device: " + Build.MODEL + " (" + Build.DEVICE + ")";
-            String body = "Device: " + Build.MODEL + "\nCodename: " + Build.DEVICE
-                    + "\nKernel: " + System.getProperty("os.version", "?")
-                    + "\nAndroid: " + Build.VERSION.RELEASE + "\n\nLoader / notes:\n";
-            openUrl("https://github.com/chipupelasmolokom9-ops/honor-temp-root/issues/new?title="
-                    + Uri.encode(title) + "&body=" + Uri.encode(body));
-        });
-        inner.addView(propose);
+        TextView copy = text(L.s("copy_info"), 13, cAccent, fBodyMedium);
+        copy.setPadding(0, dp(2), 0, dp(6));
+        copy.setOnClickListener(v -> copyDeviceInfo());
+        inner.addView(copy);
         return card;
     }
 
@@ -464,17 +476,10 @@ public class MainActivity extends Activity {
         inner.addView(text(L.s("not_found"), 15, cText, fBodyMedium));
         inner.addView(text(model + " · " + dev + " · " + kernel, 11, cMuted, fBody));
 
-        TextView propose = text(L.s("propose"), 13, cAccent, fBodyMedium);
-        propose.setPadding(0, dp(10), 0, dp(2));
-        propose.setOnClickListener(v -> {
-            String title = "Add device: " + model + " (" + dev + ")";
-            String body = "Device: " + model + "\nCodename: " + dev
-                    + "\nKernel: " + kernel + "\nAndroid: " + Build.VERSION.RELEASE
-                    + "\n\nLoader / notes:\n";
-            openUrl("https://github.com/chipupelasmolokom9-ops/honor-temp-root/issues/new?title="
-                    + Uri.encode(title) + "&body=" + Uri.encode(body));
-        });
-        inner.addView(propose);
+        TextView copy = text(L.s("copy_info"), 13, cAccent, fBodyMedium);
+        copy.setPadding(0, dp(10), 0, dp(2));
+        copy.setOnClickListener(v -> copyDeviceInfo());
+        inner.addView(copy);
 
         TextView own = text(L.s("add_own"), 13, cAccent, fBodyMedium);
         own.setPadding(0, dp(12), 0, dp(2));

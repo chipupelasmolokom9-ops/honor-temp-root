@@ -49,6 +49,8 @@ final class L {
             case "save": return r ? "Сохранить" : "Save";
             case "own_profile": return r ? "свой профиль" : "custom profile";
             case "not_found": return r ? "Устройство не найдено в каталоге" : "Device not found in the catalog";
+            case "copy_info": return r ? "Скопировать данные устройства" : "Copy device info";
+            case "copied": return r ? "Данные скопированы" : "Device info copied";
             case "propose": return r ? "Предложить разработчику →" : "Propose to the maintainer →";
             case "pick_existing": return r ? "Или выбери лоадер для другого устройства из списка ниже." : "Or pick a loader for another device from the list below.";
             case "devices": return r ? "Устройства Honor" : "Honor devices";
