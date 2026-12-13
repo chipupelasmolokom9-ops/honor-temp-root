@@ -603,7 +603,7 @@ public class MainActivity extends Activity {
                     append(all.substring(seen));
                     seen = all.length();
                     if (all.contains("hit=1")) setProgress(35, "страница захвачена");
-                    if (all.contains("panic_on_warn")) setProgress(48, "SELinux снят");
+                    if (all.contains("panic_on_warn")) setProgress(48, "настройка ядра");
                     if (all.contains("fake cred A=")) setProgress(62, "fake cred готов");
                     if (all.contains("forking worker") || all.contains("late-load"))
                         setProgress(82, "подключаю менеджер");
