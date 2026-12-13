@@ -18,3 +18,4 @@ wyssetest.zip
 modules/*/out/
 app/out/
 app/*.png
+app/build/
