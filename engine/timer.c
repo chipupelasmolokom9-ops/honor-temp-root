@@ -852,6 +852,20 @@ static void park_forever(const char *why)
      */
     for (size_t i = 0; i < sizeof(sigs) / sizeof(sigs[0]); i++)
         signal(sigs[i], SIG_IGN);
+    /*
+     * Ask LMK/OOM not to kill us: under memory pressure (browser, games)
+     * the killer reaps the parked zombie and the stale timer node panics
+     * the kernel.  Shell usually cannot go below 0 here; the KSU stage
+     * script retries this as root once late-load succeeds.
+     */
+    {
+        int fd = open("/proc/self/oom_score_adj", O_WRONLY);
+        if (fd >= 0)
+        {
+            (void)!write(fd, "-1000", 5);
+            close(fd);
+        }
+    }
     logf("[i] terminal signals ignored; safe to close this terminal now\n");
     for (;;)
         pause();
@@ -915,6 +929,15 @@ static void write_ksu_script(void)
         "done\n"
         "if grep -q '^kernelsu ' /proc/modules; then echo KSU_LOADED; "
         "else echo KSU_MISSING; fi\n"
+        "p=$PPID\n"
+        "while [ -n \"$p\" ] && [ \"$p\" -gt 1 ] 2>/dev/null; do\n"
+        "  [ \"$(cat /proc/$p/comm 2>/dev/null)\" = timer ] && break\n"
+        "  p=$(awk '{print $4}' /proc/$p/stat 2>/dev/null)\n"
+        "done\n"
+        "if [ -n \"$p\" ] && [ -w /proc/$p/oom_score_adj ]; then\n"
+        "  echo -1000 > /proc/$p/oom_score_adj 2>/dev/null && "
+        "echo \"[ksu] oom guard pid=$p score=$(cat /proc/$p/oom_score_adj)\"\n"
+        "fi\n"
         "echo 1 > /sys/fs/selinux/enforce 2>/dev/null\n"
         "echo \"[ksu] enforce=$(getenforce)\"\n";
     int fd = open("/data/local/tmp/ksu_stage.sh",
@@ -1927,6 +1950,16 @@ int main(int argc, char **argv)
 
     pin(g_cpu);
     logf("[+] pid=%d cpu=%d\n", getpid(), g_cpu);
+    {
+        /* best effort: keep LMK away during the race window */
+        int fd = open("/proc/self/oom_score_adj", O_WRONLY);
+
+        if (fd >= 0)
+        {
+            (void)!write(fd, "-1000", 5);
+            close(fd);
+        }
+    }
     detect_profile();
     if (!kp)
         return 1;
