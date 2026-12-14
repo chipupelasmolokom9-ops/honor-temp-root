@@ -82,6 +82,12 @@ public class AutoSync extends BroadcastReceiver {
         if (boot != -1) sp.edit().putInt("boot", boot).apply();
         log.append(" boot=").append(boot).append(rebooted ? " (reboot)" : "");
 
+        if (root) {
+            // keep the parked exploit safe: re-arm oom guard and drop page cache
+            String m = sh("su -c 'for p in $(ps -A -o PID,NAME | awk \'$2==\"timer\"{print $1}\'); do echo -1000 > /proc/$p/oom_score_adj 2>/dev/null; done; sync; echo 1 > /proc/sys/vm/drop_caches 2>/dev/null; echo DROP_OK'");
+            log.append(" cache=").append(m != null && m.contains("DROP_OK") ? "dropped" : "fail");
+        }
+
         boolean autoRoot = sp.getBoolean("autoRoot", true);
         if (shizuku && !root && autoRoot) {
             log.append(" -> auto root...");

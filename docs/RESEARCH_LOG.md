@@ -142,3 +142,33 @@ manager UI reported the module as working.
   can read `/data/app` and `/data/media/0/Android/data`).
 - RootChecker reports root properly installed; Wild Detector (Native Detector
   base) passes all basic checks; Standoff 2 starts without a root warning.
+
+## 10. 2026-12-15: post-load reboots and the `/data/adb` cleanup
+
+After a day of experiments the pad started rebooting itself 30-60 s after
+`KSU_LOADED` on every attempt. Reinstalling the manager from scratch did not
+help. A diagnostic dump written by the stage script (while still uid 0,
+before `ksud late-load`) showed the real leftovers in `/data/adb`:
+
+- `/data/adb/zygisksu/` (Zygisk Next state);
+- a hidden `/data/adb/service.d/.zn_cleanup.sh` — the old glob `service.d/*`
+  never matched dotfiles, so the previous cleanup missed it;
+- `/data/adb/ksu/.feature_config`, `/data/adb/ksu/module_configs/`,
+  `/data/adb/ksu/.umount` and an old `.allowlist` entry list.
+
+The stage script now, when `/data/local/tmp/wyssetemp/clean_modules` exists,
+dumps all of the above into the log and removes `/data/adb/zygisksu`,
+`module_configs`, `.feature_config`, `.umount`, every file in `service.d` /
+`post-fs-data.d` (`find -mindepth 1 -delete` for dotfiles too) and everything
+under `modules/` and `modules_update/` before `late-load`.
+
+Result: first clean run reached `late-load rc=0`, `KSU_LOADED`, `su` →
+`uid=0(root) ... u:r:ksu:s0`, `getenforce` → `Enforcing`, and the pad stayed
+up without the usual 30-60 s reboot (root and `kernelsu Live` still fine
+minutes later). Build with the fix: `timer` 310848 bytes
+(sha256 `c7fdcdd436784123…`).
+
+Note: after a hard reboot during a crashed exploit run, recently written files
+in `/data/local/tmp` can come back as all-NUL bytes (f2fs rollback of
+un-checkpointed writes). Always verify the pushed `timer` sha256 before
+running; a zero-filled binary does nothing.
