@@ -213,7 +213,17 @@ public class MainActivity extends Activity {
         devices.setBackground(round(cAccentSoft, 18));
         devices.setStateListAnimator(null);
         devices.setOnClickListener(v -> showDevices());
-        inner.addView(devices, margins(0, 0, 0, 0, dp(46)));
+        inner.addView(devices, margins(0, 0, 0, 8, dp(46)));
+
+        Button modules = new Button(this);
+        modules.setText(L.s("modules"));
+        modules.setAllCaps(false);
+        modules.setTypeface(fBodyMedium);
+        modules.setTextColor(cAccent);
+        modules.setBackground(round(cAccentSoft, 18));
+        modules.setStateListAnimator(null);
+        modules.setOnClickListener(v -> showModules());
+        inner.addView(modules, margins(0, 0, 0, 0, dp(46)));
         card.addView(inner);
         root.addView(card);
         setContentView(sc);
@@ -286,6 +296,94 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Throwable ignored) {
         }
+    }
+
+    private static final String KSUD = "/data/adb/ksu/bin/ksud";
+
+    private void showModules() {
+        ScrollView sc = new ScrollView(this);
+        sc.setFillViewport(true);
+        sc.setBackgroundColor(cBg);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(16) + statusBarHeight(), dp(20), dp(26));
+        sc.addView(root);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back = text("‹", 26, cAccent, fBody);
+        back.setPadding(dp(2), 0, dp(14), 0);
+        back.setOnClickListener(v -> showSettings());
+        top.addView(back);
+        top.addView(text(L.s("modules"), 22, cText, fTitle));
+        root.addView(top, margins(0, 0, 0, 6));
+
+        TextView hint = text(L.s("modules_hint"), 12, cMuted, fBody);
+        hint.setPadding(0, 0, 0, dp(12));
+        root.addView(hint);
+
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        root.addView(list);
+        setContentView(sc);
+        loadModules(list);
+    }
+
+    private void loadModules(LinearLayout list) {
+        new Thread(() -> {
+            String out = sh("su -c '" + KSUD + " module list 2>&1'");
+            final String data = out == null ? "" : out;
+            ui.post(() -> {
+                list.removeAllViews();
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\{[^{}]*\\}").matcher(data);
+                int n = 0;
+                while (m.find()) {
+                    String obj = m.group();
+                    String id = field(obj, "id");
+                    if (id == null) continue;
+                    String name = field(obj, "name");
+                    String ver = field(obj, "version");
+                    boolean enabled = "true".equalsIgnoreCase(field(obj, "enabled"));
+                    list.addView(moduleCard(list, id, name == null ? id : name, ver, enabled),
+                            margins(0, 0, 0, 10));
+                    n++;
+                }
+                if (n == 0) {
+                    TextView empty = text(L.s("modules_empty"), 13, cMuted, fBody);
+                    empty.setPadding(0, dp(8), 0, dp(8));
+                    list.addView(empty);
+                    TextView raw = text(data.trim(), 11, cMuted, Typeface.MONOSPACE);
+                    raw.setPadding(0, 0, 0, dp(8));
+                    list.addView(raw);
+                }
+            });
+        }).start();
+    }
+
+    private View moduleCard(LinearLayout list, String id, String name, String ver, boolean enabled) {
+        LinearLayout card = card(cCard, 22);
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.HORIZONTAL);
+        inner.setGravity(Gravity.CENTER_VERTICAL);
+        inner.setPadding(dp(16), dp(12), dp(16), dp(12));
+        card.addView(inner);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(text(name, 14, cText, fBodyMedium));
+        col.addView(text(id + (ver != null ? " · " + ver : "") + (enabled ? "" : " · " + L.s("disabled")),
+                11, enabled ? cMuted : cDanger, fBody));
+        inner.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView toggle = text(enabled ? L.s("disable") : L.s("enable"), 13, cAccent, fBodyMedium);
+        toggle.setPadding(dp(10), dp(6), dp(4), dp(6));
+        toggle.setOnClickListener(v -> new Thread(() -> {
+            sh("su -c '" + KSUD + " module " + (enabled ? "disable " : "enable ") + id + " 2>&1'");
+            ui.post(() -> loadModules(list));
+        }).start());
+        inner.addView(toggle);
+        return card;
     }
 
     private void showDevices() {

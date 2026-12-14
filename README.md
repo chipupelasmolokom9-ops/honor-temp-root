@@ -115,6 +115,8 @@ hit — is in [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 - `docs/MANAGER.md` — manager late-load details and confirmed matrix.
 - `docs/ECOSYSTEM.md` — public temporary-root projects, other CVEs and managers.
 - `docs/HONOR_PROJECTS.md` — Honor/MagicOS temporary-root ports, calibration tools and managers.
+- `docs/MODULES.md` — what module kinds work with a late-load root and how to run them.
+- `docs/IDEAS.md` — backlog of possible improvements.
 
 ## Legal
 

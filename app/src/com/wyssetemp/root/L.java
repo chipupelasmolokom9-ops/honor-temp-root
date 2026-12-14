@@ -53,6 +53,12 @@ final class L {
             case "copied": return r ? "Данные скопированы" : "Device info copied";
             case "propose": return r ? "Предложить разработчику →" : "Propose to the maintainer →";
             case "pick_existing": return r ? "Или выбери лоадер для другого устройства из списка ниже." : "Or pick a loader for another device from the list below.";
+            case "modules": return r ? "Модули" : "Modules";
+            case "modules_hint": return r ? "Список модулей KernelSU. Включение/выключение — через ksud; скрипты применятся при следующем late-load." : "KernelSU module list. Enable/disable via ksud; scripts run on the next late-load.";
+            case "modules_empty": return r ? "Модулей нет (или root не активен)" : "No modules (or root is not active)";
+            case "enable": return r ? "Вкл" : "On";
+            case "disable": return r ? "Выкл" : "Off";
+            case "disabled": return r ? "выключен" : "disabled";
             case "devices": return r ? "Устройства Honor" : "Honor devices";
             case "devices_hint": return r ? "Рабочие лоадеры для других моделей Honor — каталог обновляется с GitHub." : "Working loaders for other Honor models — catalog is fetched from GitHub.";
             case "status_tested": return r ? "проверено" : "tested";
