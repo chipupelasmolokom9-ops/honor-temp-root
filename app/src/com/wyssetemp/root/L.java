@@ -65,6 +65,7 @@ final class L {
             case "status_experimental": return r ? "эксперим." : "experimental";
             case "current": return r ? "твоё устройство" : "your device";
             case "open_loader": return r ? "Открыть лоадер →" : "Open loader →";
+            case "auto_sync": return r ? "Авто-синхронизация Shizuku + рут (каждые 15 мин)" : "Auto-sync Shizuku + root (every 15 min)";
             case "settings": return r ? "Настройки" : "Settings";
             case "auto_update": return r ? "Проверять обновления автоматически" : "Check for updates automatically";
             case "check_now": return r ? "Проверить сейчас" : "Check now";

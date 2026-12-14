@@ -8,6 +8,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -137,6 +138,8 @@ public class MainActivity extends Activity {
         Shizuku.addRequestPermissionResultListener(permListener);
         refreshShizuku();
         if (getPreferences(MODE_PRIVATE).getBoolean("autoUpdate", true)) checkUpdates(false, null);
+        if (getSharedPreferences(AutoSync.PREFS, MODE_PRIVATE).getBoolean("enabled", false))
+            AutoSync.schedule(this);
     }
 
     private View buildUpdateCard() {
@@ -190,6 +193,19 @@ public class MainActivity extends Activity {
         auto.setOnCheckedChangeListener((b, v) ->
                 getPreferences(MODE_PRIVATE).edit().putBoolean("autoUpdate", v).apply());
         inner.addView(auto);
+
+        CheckBox sync = new CheckBox(this);
+        sync.setText(L.s("auto_sync"));
+        sync.setTypeface(fBodyMedium);
+        sync.setTextColor(cText);
+        sync.setTextSize(14);
+        SharedPreferences sp = getSharedPreferences(AutoSync.PREFS, MODE_PRIVATE);
+        sync.setChecked(sp.getBoolean("enabled", false));
+        sync.setOnCheckedChangeListener((b, v) -> {
+            sp.edit().putBoolean("enabled", v).apply();
+            if (v) AutoSync.schedule(this); else AutoSync.cancel(this);
+        });
+        inner.addView(sync);
 
         TextView result = text("", 13, cMuted, fBody);
         result.setPadding(0, dp(8), 0, dp(8));
