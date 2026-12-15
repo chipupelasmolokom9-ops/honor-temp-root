@@ -13,6 +13,16 @@ Small Android app that runs the WysseTemp engine without a PC, using
   Shizuku, chunked — no stdin needed);
 - starts `./timer fake` detached, tails the log, and reports `KSU_LOADED` plus
   `su -c id`;
+- Honor devices catalog (`catalog/devices.json` via jsDelivr with raw
+  fallback): highlights the current device, "not found" state, custom profile
+  editor and "Copy device info" (clipboard) instead of a GitHub issue;
+- Modules screen: `ksud module list` with enable/disable toggles;
+- AutoSync (every 15 min + BOOT_COMPLETED): checks Shizuku/root/boot counter,
+  auto-runs the engine when Shizuku is up, re-arms the oom guard, drops page
+  caches and copies the newest kernel crash dump to
+  `/sdcard/Download/WysseTemp/kernel_logs/`;
+- auto-update check against GitHub Releases, first-run disclaimer, ru/en by
+  system language, light/dark green theme, Unbounded + Onest fonts;
 - has `Только загрузить движок` (push only) and `Проверить Shizuku (id)` test
   buttons.
 

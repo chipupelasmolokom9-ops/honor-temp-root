@@ -7,6 +7,29 @@ Reboot removes everything.
 
 **Download:** [Releases v1.2](https://github.com/chipupelasmolokom9-ops/honor-temp-root/releases/tag/v1.2) - `WysseTemp-1.2.apk` (Shizuku client; includes the stable SELinux fix). Previous: [v1.1](https://github.com/chipupelasmolokom9-ops/honor-temp-root/releases/tag/v1.1), [v1.0](https://github.com/chipupelasmolokom9-ops/honor-temp-root/releases/tag/v1.0) (client + `WysseTempTester-1.0.apk`).
 
+## What's new in v1.2
+
+- **Stable root (main fix).** The old permissive stage zeroed 7 bytes before
+  `selinux_state` - those bytes are the tail of `sel_netport_hash`, so the next
+  socket bind to a port `== 255 (mod 256)` hit `__list_add_valid` in
+  `sel_netport_sid()` and panicked the kernel (within minutes to a couple of
+  hours). The engine now zeroes `selinux_state + 0` instead, restores
+  `initialized` with a pointer plant (`P | 1` - the kernel reads `bool` fields
+  as bit 0 of the byte), reloads the stock policy through `sidtab_convert`
+  while permissive, then runs `ksud late-load`. Result: `su` in `u:r:ksu:s0`,
+  `Enforcing`, no delayed panic. Details: `docs/RESEARCH_LOG.md` section 11.
+- **`/data/adb` cleanup** before late-load - Zygisk Next leftovers (`zygisksu/`,
+  hidden `service.d/.zn_cleanup.sh`, `.feature_config`, `module_configs`).
+- **Kernel crash auto-log.** The stage script and AutoSync copy the newest
+  Honor `dumplog/*/last_kmsg` + `faultdetect/history.log` to
+  `/sdcard/Download/WysseTemp/kernel_logs/` (readable without root).
+- **App 1.2.** Honor devices catalog ("not found" + custom profile), "Copy
+  device info" instead of a GitHub issue, Modules screen (`ksud module list`,
+  enable/disable), AutoSync every 15 min (Shizuku/root/boot counter, oom guard
+  re-arm, `drop_caches`, kernel log copy), auto-update check, first-run
+  disclaimer, ru/en by system language, light/dark green theme, Unbounded +
+  Onest fonts.
+
 Verified on:
 
 | | |
