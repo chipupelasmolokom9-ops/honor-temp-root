@@ -86,6 +86,10 @@ public class AutoSync extends BroadcastReceiver {
             // keep the parked exploit safe: re-arm oom guard and drop page cache
             String m = sh("su -c 'for p in $(ps -A -o PID,NAME | awk \'$2==\"timer\"{print $1}\'); do echo -1000 > /proc/$p/oom_score_adj 2>/dev/null; done; sync; echo 1 > /proc/sys/vm/drop_caches 2>/dev/null; echo DROP_OK'");
             log.append(" cache=").append(m != null && m.contains("DROP_OK") ? "dropped" : "fail");
+            // auto-log: keep the newest Honor kernel crash dumps (dumplog/last_kmsg)
+            // in /sdcard/Download/WysseTemp/kernel_logs before the system cleans them
+            String kl = sh("su -c 'L=/data/media/0/Download/WysseTemp/kernel_logs; mkdir -p $L; chmod 777 /data/media/0/Download/WysseTemp $L 2>/dev/null; for k in $(ls -1t /data/vendor/log/reliability/dumplog 2>/dev/null | grep -E \"^[0-9]\" | head -3); do cp /data/vendor/log/reliability/dumplog/$k/last_kmsg $L/kmsg_$k.txt 2>/dev/null; chmod 644 $L/kmsg_$k.txt 2>/dev/null; done; tail -20 /data/log/reliability/faultdetect/history.log > $L/fault_history.txt 2>/dev/null; chmod 644 $L/fault_history.txt 2>/dev/null; sync; echo KLOG_OK'");
+            log.append(" klog=").append(kl != null && kl.contains("KLOG_OK") ? "ok" : "fail");
         }
 
         boolean autoRoot = sp.getBoolean("autoRoot", true);
