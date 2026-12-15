@@ -56,6 +56,10 @@ The raw engine binary is also in `backup/hey3-w09-ab15936612/timer`
 - Auto-update check against GitHub Releases; first-run disclaimer; ru/en by
   system language; light/dark green theme; Unbounded + Onest fonts; progress
   with %/ETA and return from the manager.
+- **fix:** NPE in the auto-update check when the update banner view is not
+  built yet (`updateInfo`/`updateCard` were touched from the background check
+  started in `onCreate`) - this crashed the 1.1 client on launch as soon as a
+  newer release appeared.
 
 ## Upgrade
 
