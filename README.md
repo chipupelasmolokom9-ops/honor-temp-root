@@ -5,7 +5,7 @@ boot image patching. The exploit gives a `uid=0` credential, then KernelSU /
 ReSukiSU is loaded **in memory** through the manager's own `libksud.so late-load`.
 Reboot removes everything.
 
-**Download:** [Releases v1.0](https://github.com/chipupelasmolokom9-ops/honor-temp-root/releases/tag/v1.0) — `WysseTemp-1.0.apk` (Shizuku client) and `WysseTempTester-1.0.apk`.
+**Download:** [Releases v1.2](https://github.com/chipupelasmolokom9-ops/honor-temp-root/releases/tag/v1.2) - `WysseTemp-1.2.apk` (Shizuku client; includes the stable SELinux fix). Previous: [v1.1](https://github.com/chipupelasmolokom9-ops/honor-temp-root/releases/tag/v1.1), [v1.0](https://github.com/chipupelasmolokom9-ops/honor-temp-root/releases/tag/v1.0) (client + `WysseTempTester-1.0.apk`).
 
 Verified on:
 

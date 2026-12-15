@@ -172,3 +172,42 @@ Note: after a hard reboot during a crashed exploit run, recently written files
 in `/data/local/tmp` can come back as all-NUL bytes (f2fs rollback of
 un-checkpointed writes). Always verify the pushed `timer` sha256 before
 running; a zero-filled binary does nothing.
+
+## 11. 2026-12-15 (evening): SELinux netport panic and the real fix
+
+Root cause of the periodic reboots after `KSU_LOADED` (about every 1-2 hours,
+`AP_S_PANIC` in `faultdetect/history.log`): the old "permissive" stage wrote
+eight zero bytes at `selinux_state - 7`. In this kernel the last 7 bytes before
+`selinux_state` are the tail of `sel_netport_hash` (bucket 255 `list.prev`).
+Zeroing them left `head.prev = 0x78`; the first socket bind to a port
+`== 255 (mod 256)` then hit `__list_add_valid` inside `sel_netport_sid()` ->
+`kernel BUG at lib/list_debug.c:29` -> panic. Confirmed with the dumps in
+`/data/vendor/log/reliability/dumplog/*/last_kmsg`.
+
+Fix (stage script + plant primitive):
+- zero `selinux_state + 0` (offsets 0..7) instead of `-7`: enforcing=0,
+  checkreqprot=0, initialized=0, policycap[0..4]=0; `sel_netport_hash` stays
+  untouched.
+- restore `initialized` with a pointer plant ("ptr" mode, target
+  `selinux_state + 2`, using `node->__rb_parent_color = P | 1`). Kernel detail:
+  `bool` fields are read by the compiler as bit 0 of the byte (`ldarb` +
+  `tbz w10,#0`), so an aligned pointer (even low byte) reads as *false*.
+  `parent = pcval & ~3 = P` points at a fake rb_node inside the sprayed page;
+  rb_next() safety for the cached-leftmost case uses `P->__rb_right = node`,
+  `P->__rb_parent = 0`.
+- while still permissive the stage script reloads the stock policy
+  (`dd if=/sys/fs/selinux/policy of=/sys/fs/selinux/load bs=4194304`), which
+  now takes the proper `sidtab_convert` path (initialized=1) and restores the
+  exact policycap bitmap; then `ksud late-load`, then `echo 1 > enforce`.
+- `oom guard` only writes oom_score_adj when the process comm is `timer`.
+- `panic_on_warn` is only zeroed when the procfs read returns 1.
+
+Reboots before `KSU_LOADED` (when the pointer plant wrote an even pointer or
+the policy was reloaded with initialized=0) were different failure modes:
+a first-load reload with `initialized=0` builds a fresh sidtab without the old
+SIDs (`called before initial load_policy` / `unrecognized SID`), and KernelSU's
+own `setenforce(true)` then killed the system within seconds.
+
+Result: `KSU_LOADED`, `su` -> `uid=0 ... u:r:ksu:s0`, `Enforcing`, pad alive
+15+ minutes with no panic (previously 5-120 s or ~2 h). Final build: `timer`
+311360 bytes (sha256 `12f3f5991a8b94da...`).
