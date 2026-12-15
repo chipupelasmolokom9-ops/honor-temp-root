@@ -278,7 +278,9 @@ public class MainActivity extends Activity {
                 }
                 boolean newer = versionNewer(t, VERSION);
                 if (out != null) out.setText(newer ? L.s("upd_available") + " " + t : L.s("up_to_date"));
-                if (newer) {
+                // updateCard/updateInfo only exist once the settings screen was built;
+                // the background check also runs from onCreate, so guard against null
+                if (newer && updateInfo != null && updateCard != null) {
                     updateInfo.setText(L.s("upd_available") + " " + t);
                     updateCard.setVisibility(View.VISIBLE);
                     updateCard.setOnClickListener(v -> openUrl(a != null ? a
